@@ -1,0 +1,204 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 Hasrizal Husin -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qubro VoiceOps Console</title>
+<style>
+  :root {
+    --bg:#0e1621; --panel:#152232; --line:#243449; --text:#e6edf5; --dim:#8da2b8;
+    --accent:#35c2a1; --warn:#f2b84b; --bad:#ef6a6a; --info:#5ba7f7;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); }
+  h1 { font-size:17px; margin:0; letter-spacing:.3px; }
+  .pill { font:12px var(--mono); padding:2px 8px; border-radius:99px; border:1px solid var(--line); color:var(--dim); }
+  .pill.ok { color:var(--accent); border-color:var(--accent); }
+  .pill.warn { color:var(--warn); border-color:var(--warn); }
+  .pill.bad { color:var(--bad); border-color:var(--bad); }
+  main { display:grid; grid-template-columns: 1fr; gap:12px; padding:12px 16px; }
+  @media (min-width: 980px) { main { grid-template-columns: 1.2fr 1fr; } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; min-width:0; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--dim); margin:0 0 8px; font-weight:600; }
+  #transcript { height:300px; overflow:auto; display:flex; flex-direction:column; gap:6px; }
+  .msg { padding:6px 10px; border-radius:8px; max-width:88%; overflow-wrap:anywhere; }
+  .msg.user { align-self:flex-end; background:#1d3a57; }
+  .msg.assistant { align-self:flex-start; background:#1c3a36; }
+  .msg small { display:block; color:var(--dim); font:11px var(--mono); }
+  .msg.cut { border:1px dashed var(--warn); }
+  table { width:100%; border-collapse:collapse; font:12px var(--mono); }
+  th, td { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  th { color:var(--dim); font-weight:500; }
+  .scroll { max-height:200px; overflow:auto; }
+  .row { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  select { background:#0e1621; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px; font:inherit; }
+  input[type=text], input[type=password] { flex:1; min-width:160px; background:#0e1621; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font:inherit; }
+  button { background:var(--accent); color:#05221b; border:0; border-radius:6px; padding:8px 12px; font:600 14px inherit; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--text); border:1px solid var(--line); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--info); outline-offset:2px; }
+  .slots { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .events { font:12px var(--mono); height:160px; overflow:auto; color:var(--dim); }
+  .events .bad { color:var(--bad); } .events .warn { color:var(--warn); } .events .ok { color:var(--accent); }
+  .note { color:var(--dim); font-size:12px; margin-top:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Qubro VoiceOps Console</h1>
+  <span class="pill" id="ver">v?</span>
+  <span class="pill" id="mode">mode ?</span>
+  <span class="pill" id="state">state: idle</span>
+  <span class="pill" id="provider">provider: -</span>
+  <span id="chain"></span>
+  <span class="note" style="margin:0">Demo system, synthetic data. Not a real emergency line.</span>
+</header>
+<main>
+  <section>
+    <h2>Live transcript</h2>
+    <div class="slots" id="slots"></div>
+    <div id="transcript" aria-live="polite"></div>
+    <div class="row">
+      <input type="text" id="say" placeholder="Type what the caller says, e.g. core switch down in Data Hall 2, P1" disabled>
+      <button id="send" disabled>Send</button>
+    </div>
+    <div class="row">
+      <button id="start">Start simulator call</button>
+      <button id="barge" class="secondary" disabled>Barge-in</button>
+      <button id="dtmf0" class="secondary" disabled>Press 0</button>
+      <button id="hang" class="secondary" disabled>Hang up</button>
+    </div>
+    <p class="note">The simulator runs the real agent over the same protocol as Twilio, with no telephony cost. Barge-in cuts the agent reply at what you have "heard" so far.</p>
+  </section>
+  <section>
+    <h2>Per-turn latency (prompt received to first token sent)</h2>
+    <div class="scroll"><table><thead><tr><th>#</th><th>first token ms</th><th>provider</th><th>state</th><th>cut</th></tr></thead><tbody id="turns"></tbody></table></div>
+    <p class="note" id="turnnote">Targets are design goals until measured on the real deployment.</p>
+  </section>
+  <section>
+    <h2>Tool calls and tickets</h2>
+    <div class="scroll"><table><thead><tr><th>ref</th><th>issue type</th><th>site</th><th>priority</th></tr></thead><tbody id="tickets"></tbody></table></div>
+    <div class="events" id="events" style="margin-top:8px"></div>
+  </section>
+  <section>
+    <h2>Provider events</h2>
+    <div id="faultbox" hidden>
+      <div class="row" style="margin:0 0 8px">
+        <input type="password" id="ftoken" placeholder="Admin token" aria-label="Admin token" autocomplete="off">
+        <select id="ftier" aria-label="Tier to break"></select>
+        <select id="fmode" aria-label="Failure mode"><option>500</option><option>429</option><option>timeout</option><option>malformed</option><option>midstream</option></select>
+        <button id="finject" class="secondary">Inject failure</button>
+        <button id="fclear" class="secondary">Clear</button>
+      </div>
+    </div>
+    <div class="events" id="prov"></div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const log = (box, text, cls) => { const d = el('div', cls, new Date().toLocaleTimeString() + '  ' + text); box.appendChild(d); box.scrollTop = box.scrollHeight; };
+  const LABELS = { network_outage: 'Network outage', server_down: 'Server down', power_ups: 'Power/UPS', cctv_offline: 'CCTV offline', access_control: 'Access control', cooling: 'Cooling', block_a: 'Block A', block_b: 'Block B', block_c: 'Block C', data_hall_1: 'Data Hall 1', data_hall_2: 'Data Hall 2', p1: 'P1', p2: 'P2', p3: 'P3', p4: 'P4' };
+  const label = (v) => LABELS[v] || v;
+  let turnN = 0, ws = null, heard = '', lastAssistantEl = null;
+
+  async function health() {
+    try {
+      const h = await (await fetch('/health')).json();
+      $('ver').textContent = 'v' + h.version;
+      const m = $('mode'); m.textContent = h.simulator_mode ? 'simulator mode' : 'phone line live';
+      m.className = 'pill ' + (h.simulator_mode ? 'warn' : 'ok');
+      const c = $('chain'); c.textContent = '';
+      for (const [k, v] of Object.entries(h.chain)) { const p = el('span', 'pill ' + (v === 'open' ? 'bad' : 'ok'), k + ': ' + v); p.style.marginRight = '4px'; c.appendChild(p); }
+      $('faultbox').hidden = !h.fault_api;
+      const sel = $('ftier'), tiers = Object.keys(h.chain).filter((k) => h.chain[k] !== 'always-on');
+      if (sel.options.length !== tiers.length) { sel.textContent = ''; for (const k of tiers) sel.appendChild(el('option', '', k)); }
+      for (const [k, v] of Object.entries(h.faults || {})) { const p = el('span', 'pill warn', 'injected: ' + k + ' ' + v); c.appendChild(p); }
+    } catch (e) { $('mode').textContent = 'offline'; $('mode').className = 'pill bad'; }
+  }
+  health(); setInterval(health, 10000);
+
+  function addMsg(role, text, cut) {
+    const m = el('div', 'msg ' + role + (cut ? ' cut' : ''));
+    m.appendChild(el('small', '', role === 'user' ? 'caller' : 'agent'));
+    m.appendChild(document.createTextNode(text));
+    $('transcript').appendChild(m); $('transcript').scrollTop = 1e9;
+    return m;
+  }
+  async function loadTickets() {
+    try {
+      const rows = await (await fetch('/api/tickets')).json();
+      const tb = $('tickets'); tb.textContent = '';
+      for (const r of rows) { const tr = el('tr'); for (const v of [r.ref_code, label(r.incident_type), label(r.zone), label(r.severity)]) tr.appendChild(el('td', '', v)); tb.appendChild(tr); }
+    } catch (e) {}
+  }
+  loadTickets();
+
+  const es = new EventSource('/api/feed');
+  es.onmessage = (m) => {
+    const ev = JSON.parse(m.data);
+    switch (ev.type) {
+      case 'call_started': if (!ws) $('transcript').textContent = ''; $('turns').textContent = ''; turnN = 0; $('state').textContent = 'state: GREETING'; log($('events'), 'call started (' + ev.channel + ')', 'ok'); break;
+      case 'transcript': if (!ws) addMsg(ev.role, ev.text); break;
+      case 'state': $('state').textContent = 'state: ' + ev.state; break;
+      case 'provider': $('provider').textContent = 'provider: ' + ev.name; log($('prov'), 'selected ' + ev.name + ' (first event ' + ev.ttft_ms + ' ms)'); break;
+      case 'failover': log($('prov'), 'FAILOVER from ' + ev.tier + ': ' + ev.kind + ' - ' + ev.reason, 'warn'); break;
+      case 'tier_skipped': log($('prov'), 'breaker open, skipped ' + ev.tier, 'warn'); break;
+      case 'slots': { const s = $('slots'); s.textContent = ''; for (const [k, name] of [['incident_type', 'issue type'], ['zone', 'site'], ['severity', 'priority']]) s.appendChild(el('span', 'pill ' + (ev[k] ? 'ok' : ''), name + ': ' + (ev[k] ? label(ev[k]) : '?'))); break; }
+      case 'tool': log($('events'), 'tool ' + ev.name + (ev.ok === false ? ' FAILED' : ' ok'), ev.ok === false ? 'bad' : ''); break;
+      case 'ticket': log($('events'), 'ticket ' + ev.ref_code + ' filed', 'ok'); loadTickets(); break;
+      case 'oncall': log($('events'), 'on-call ' + ev.role + ' alert for ' + ev.ref_code + ' (' + ev.mode + ', nothing sent)', 'ok'); break;
+      case 'sms': log($('events'), 'sms receipt (' + ev.mode + ') ' + ev.status); break;
+      case 'turn': { turnN++; const tr = el('tr'); for (const v of [turnN, ev.first_token_ms == null ? '-' : ev.first_token_ms, ev.provider, ev.state, ev.interrupted ? 'yes' : '']) tr.appendChild(el('td', '', String(v))); $('turns').appendChild(tr); break; }
+      case 'interrupt': log($('events'), 'barge-in, caller heard: "' + (ev.heard ?? '?') + '"', 'warn'); break;
+      case 'call_ended': log($('events'), 'call ended: ' + ev.reason + ' (' + ev.duration_s + ' s, ' + ev.failovers + ' failovers)'); $('state').textContent = 'state: idle'; break;
+      case 'fault': log($('prov'), ev.mode ? 'fault injected on ' + ev.tier + ': ' + ev.mode + ' (expires in ' + ev.ttl_s + ' s)' : 'faults cleared, breakers reset', 'warn'); health(); break;
+      case 'call_rejected': log($('events'), 'call rejected: ' + ev.reason, 'warn'); break;
+    }
+  };
+
+  async function fault(tier, mode) {
+    const r = await fetch('/api/fault', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': $('ftoken').value }, body: JSON.stringify({ tier, mode }) }).catch(() => null);
+    if (!r || !r.ok) log($('prov'), 'fault request refused (' + (r ? r.status : 'network error') + ')', 'bad');
+  }
+  $('finject').onclick = () => fault($('ftier').value, $('fmode').value);
+  $('fclear').onclick = () => fault('', '');
+
+  function setActive(on) { for (const id of ['say', 'send', 'barge', 'dtmf0', 'hang']) $(id).disabled = !on; $('start').disabled = on; }
+  function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+
+  $('start').onclick = () => {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(proto + '://' + location.host + '/ws/sim');
+    $('transcript').textContent = '';
+    ws.onopen = () => { send({ type: 'setup', callSid: 'SIM' + Date.now(), from: '+15555550100' }); setActive(true); $('say').focus(); };
+    ws.onclose = () => { setActive(false); ws = null; lastAssistantEl = null; };
+    ws.onmessage = (m) => {
+      const msg = JSON.parse(m.data);
+      if (msg.type === 'text') {
+        if (!lastAssistantEl) { lastAssistantEl = addMsg('assistant', ''); heard = ''; }
+        if (msg.token) { heard += msg.token; lastAssistantEl.lastChild.textContent = heard; $('transcript').scrollTop = 1e9; }
+        if (msg.last) lastAssistantEl = null;
+      } else if (msg.type === 'end') { ws && ws.close(); }
+    };
+  };
+  const say = () => { const t = $('say').value.trim(); if (!t) return; lastAssistantEl = null; addMsg('user', t); send({ type: 'prompt', voicePrompt: t, lang: 'en-US', last: true }); $('say').value = ''; };
+  $('send').onclick = say;
+  $('say').onkeydown = (e) => { if (e.key === 'Enter') say(); };
+  $('barge').onclick = () => {
+    const words = heard.trim().split(/\s+/); const cut = words.slice(0, Math.max(1, words.length - 2)).join(' ');
+    if (lastAssistantEl) lastAssistantEl.classList.add('cut');
+    lastAssistantEl = null;
+    send({ type: 'interrupt', utteranceUntilInterrupt: cut, durationUntilInterruptMs: 400 });
+  };
+  $('dtmf0').onclick = () => send({ type: 'dtmf', digit: '0' });
+  $('hang').onclick = () => ws && ws.close();
+})();
+</script>
+</body>
+</html>

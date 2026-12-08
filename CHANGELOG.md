@@ -1,0 +1,36 @@
+# Changelog
+
+All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
+
+## v3 - 2026-12-08
+
+- New `meta` tier: Meta Model API, `muse-spark-1.3`, `reasoning_effort=minimal`, `max_completion_tokens`. Not yet tested against the live API.
+- Default `LLM_CHAIN` is `meta,local,deterministic`. Gemini stays available as an optional tier.
+- `tools/bench_llm.py --tier meta`.
+
+## v2 - 2026-12-08
+
+- Persona changed to a field IT technician. Issue types: network outage, server down, power/UPS, CCTV offline, access control, cooling. Sites: Block A, B, C, Data Hall 1, 2. Priority P1 to P4. Greeting, questions, read-back, closing, console labels, speech hints, benchmark prompts and tests updated. Tool and field names are unchanged.
+- Synthetic runbooks replace SOPs; an on-call engineer role replaces "units". The on-call alert is a console record only. Table `sop_zones` is replaced by `runbooks`.
+- Keyword rules no longer fill slots from "server room", "high temperature", "block a port" or negated mentions ("not Block A"); handoff needs an explicit request, so "operator workstation" does not end the call.
+- Default `LLM_CHAIN` is `gemini,local,deterministic`.
+- Gemini tier: `reasoning_effort=low`, separate `GEMINI_MAX_TOKENS` (1024), no `temperature`. An empty model reply now triggers failover. `LOCAL_REASONING_EFFORT` added.
+- Protected fault injection: `POST /api/fault` and console controls, enabled by `FAULT_ADMIN_TOKEN`, with expiry and breaker reset.
+- README: local model on a Mac M1 8 GB; failure demonstration.
+- Fixed: `python-multipart` was missing, so `/twiml` failed on a clean install.
+- Fixed: `openai` pinned below 3 (3.x rejects the HTTP client settings used and the app did not start).
+- Fixed: console could erase the greeting and did not scroll to the latest reply; closing a simulator call logged a traceback.
+
+## v1 - 2026-12-07
+
+Initial foundation (Week 1 repo). No performance numbers have been measured yet; all latency figures in the docs are design targets.
+
+- Repository scaffold under AGPL-3.0-only.
+- FastAPI orchestrator with a Twilio Conversation Relay WebSocket handler (`setup`, `prompt`, `interrupt`, `dtmf`, `error`), TwiML webhook with `X-Twilio-Signature` validation, per-call signed WebSocket token, `/health`, `/api/feed` (SSE), `/api/token`.
+- Call state machine: GREETING, COLLECTING, CONFIRMING, EXECUTING, CLOSING, HANDOFF/END. Tickets are created only after verbal confirmation, with a per-call idempotency key.
+- LLM chain (`local`, `gemini`, `deterministic`) with per-tier circuit breaker, first-token timeout, malformed tool-call detection and fault injection hooks. Local and Gemini tiers share one OpenAI-compatible provider.
+- Barge-in: cancel the in-flight turn and truncate history at `utteranceUntilInterrupt`.
+- SQLite storage (`calls`, `turns`, `tickets`, `tool_events`, `sms_receipts`, `sop_zones`) with synthetic SOP data.
+- Operations console with live feed and a simulator mode that needs no Twilio.
+- `tools/bench_llm.py` benchmark harness, simulator-driven test suite, Dockerfile, CI, gitleaks config.
+- Muse Spark dropped from the design; no `llm_muse.py`.

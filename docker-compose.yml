@@ -1,0 +1,17 @@
+# Runs the orchestrator only. Point LOCAL_BASE_URL at your own OpenAI-compatible model server
+# (see README) and put TLS in front (Caddy, nginx or a tunnel): Twilio needs a public wss:// URL.
+services:
+  voiceops:
+    build: .
+    env_file: .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - voiceops-data:/srv/app/data
+    environment:
+      DB_PATH: /srv/app/data/voiceops.db
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+volumes:
+  voiceops-data:
