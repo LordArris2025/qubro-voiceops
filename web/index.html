@@ -111,8 +111,8 @@
     try {
       const h = await (await fetch('/health')).json();
       $('ver').textContent = 'v' + h.version;
-      const m = $('mode'); m.textContent = h.simulator_mode ? 'simulator mode' : 'phone line live';
-      m.className = 'pill ' + (h.simulator_mode ? 'warn' : 'ok');
+      const m = $('mode'); m.textContent = h.simulator_mode ? 'simulator mode' : h.phone_configured ? 'phone number configured' : 'no phone number yet';
+      m.className = 'pill ' + (h.simulator_mode ? 'warn' : h.phone_configured ? 'ok' : '');
       const c = $('chain'); c.textContent = '';
       for (const [k, v] of Object.entries(h.chain)) { const p = el('span', 'pill ' + (v === 'open' ? 'bad' : 'ok'), k + ': ' + v); p.style.marginRight = '4px'; c.appendChild(p); }
       $('faultbox').hidden = !h.fault_api;
@@ -143,7 +143,7 @@
   es.onmessage = (m) => {
     const ev = JSON.parse(m.data);
     switch (ev.type) {
-      case 'call_started': if (!ws) $('transcript').textContent = ''; $('turns').textContent = ''; turnN = 0; $('state').textContent = 'state: GREETING'; log($('events'), 'call started (' + ev.channel + ')', 'ok'); break;
+      case 'call_started': if (!ws) { $('transcript').textContent = ''; $('slots').textContent = ''; } $('turns').textContent = ''; turnN = 0; $('state').textContent = 'state: GREETING'; log($('events'), 'call started (' + ev.channel + ')', 'ok'); break;
       case 'transcript': if (!ws) addMsg(ev.role, ev.text); break;
       case 'state': $('state').textContent = 'state: ' + ev.state; break;
       case 'provider': $('provider').textContent = 'provider: ' + ev.name; log($('prov'), 'selected ' + ev.name + ' (first event ' + ev.ttft_ms + ' ms)'); break;
@@ -176,6 +176,8 @@
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     ws = new WebSocket(proto + '://' + location.host + '/ws/sim');
     $('transcript').textContent = '';
+    $('slots').textContent = '';
+    $('provider').textContent = 'provider: -';
     ws.onopen = () => { send({ type: 'setup', callSid: 'SIM' + Date.now(), from: '+15555550100' }); setActive(true); $('say').focus(); };
     ws.onclose = () => { setActive(false); ws = null; lastAssistantEl = null; };
     ws.onmessage = (m) => {

@@ -76,6 +76,7 @@ def create_app(
             "status": "ok", "version": __version__, "active_calls": limiter.active,
             "simulator_mode": await limiter.simulator_mode(), "chain": chain.breaker_states(),
             "tickets": await db.count_tickets(),
+            "phone_configured": bool(settings.twilio_phone_number and settings.twilio_auth_token),
             "fault_api": bool(settings.fault_admin_token), "faults": injector.active(),
         }
 

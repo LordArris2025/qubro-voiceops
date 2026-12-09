@@ -4,13 +4,13 @@ A real-time voice AI agent for incident intake. A field IT technician with busy 
 
 > **Demo system.** All sites, runbooks and on-call engineers are synthetic. The agent says so at the start of every call. It is not a real emergency line, and the on-call alert is only recorded on the console: no message is sent.
 
-Version: v5 (whole-number versions: v1, v2, v3, ...). See [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
+Version: v6 (whole-number versions: v1, v2, v3, ...). See [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
 
-## Status (v5)
+## Status (v6)
 
 What exists and is tested locally against simulators: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, benchmark harness (80 tests).
 
-**Measured once (v4, 9 Dec 2026):** the Meta Model API from a Mac, 20 benchmark prompts, one run: first useful output median 3048 ms and p95 4049 ms (targets 700 and 1500 ms, not met); valid and correct tool call 72 percent (target 95). Changes made since are not yet measured. **Not yet tested against live services:** a real Twilio call, the Gemini endpoint, a real local model, real SMS, the Twilio `Balance.json` check, and whether the `end` message cuts off the last spoken sentence. Other latency figures below are design targets.
+**Measured, Meta Model API from a Mac, 20 benchmark prompts, one run each (9 Dec 2026):** v4: first useful output median 3048 ms, p95 4049 ms, valid and correct tool call 72 percent. v5: median 2627 ms, p95 3864 ms, tool call 100 percent, on prompts written by the project itself. Latency targets (700 and 1500 ms) are not met. **Not yet tested against live services:** a real Twilio call, the Gemini endpoint, a real local model, real SMS, the Twilio `Balance.json` check, and whether the `end` message cuts off the last spoken sentence. Other latency figures below are design targets.
 
 ### What the agent understands
 

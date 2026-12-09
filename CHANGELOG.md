@@ -2,6 +2,11 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v6 - 2026-12-09
+
+- `LLM_FIRST_TOKEN_TIMEOUT_S` default raised from 2.5 to 5: in the v5 benchmark (Mac, 20 prompts, one run) 10 of 20 Meta requests took over 2.5 s to send data. The same run: first useful output median 2627 ms, p95 3864 ms, valid and correct tool call 100 percent.
+- Console: details from the previous call are cleared when a new call starts; the phone pill no longer says "live" without a configured number (`/health` adds `phone_configured`).
+
 ## v5 - 2026-12-09
 
 - Rules first (`RULES_FIRST=true`): clear reports are handled by keyword rules without a model call.
