@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from typing import Any, Callable
 
 import pytest
@@ -17,6 +18,11 @@ from app.llm_chain import ChainRouter, CircuitBreaker, DeterministicProvider, Fa
 from app.telemetry import Bus
 from app.tools import seed_sop
 from app.ws_relay import Disconnected, RelaySession
+
+# Tests must never see real keys, whether from owner/key.json or the shell.
+os.environ["KEY_FILE"] = ""
+for _name in ("META_API_KEY", "GEMINI_API_KEY", "TWILIO_AUTH_TOKEN"):
+    os.environ.pop(_name, None)
 
 DISCONNECT = object()
 

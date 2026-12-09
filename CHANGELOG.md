@@ -2,6 +2,12 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v4 - 2026-12-09
+
+- Keys can be kept in `owner/key.json`. Priority: environment variable, then `owner/key.json`, then `.env`. Empty environment variables are ignored. `KEY_FILE` changes the path or, if empty, turns the file off.
+- `owner/` and `*key*.json` are git-ignored and excluded from the Docker build; `.DS_Store` is ignored.
+- Tests no longer read real keys from the key file or the shell.
+
 ## v3 - 2026-12-08
 
 - New `meta` tier: Meta Model API, `muse-spark-1.3`, `reasoning_effort=minimal`, `max_completion_tokens`. Not yet tested against the live API.

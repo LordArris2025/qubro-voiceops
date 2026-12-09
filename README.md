@@ -4,9 +4,9 @@ A real-time voice AI agent for incident intake. A field IT technician with busy 
 
 > **Demo system.** All sites, runbooks and on-call engineers are synthetic. The agent says so at the start of every call. It is not a real emergency line, and the on-call alert is only recorded on the console: no message is sent.
 
-Version: v3 (whole-number versions: v1, v2, v3, ...). See [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
+Version: v4 (whole-number versions: v1, v2, v3, ...). See [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
 
-## Status (v3)
+## Status (v4)
 
 What exists and is tested locally against simulators: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, benchmark harness (68 tests).
 
@@ -47,6 +47,7 @@ Conversation Relay messages used (checked against Twilio's current WebSocket mes
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env            # then edit; never commit .env
+# or keep the key in owner/key.json: {"META_API_KEY": "..."} (git-ignored)
 python -m pytest -q             # simulator-driven tests, no network
 LLM_CHAIN=deterministic uvicorn app.main:app --port 8000
 # open http://localhost:8000 and press "Start simulator call"
@@ -121,7 +122,7 @@ Voice settings (`CR_LANGUAGE`, `CR_TRANSCRIPTION_PROVIDER`, `CR_TTS_PROVIDER`, `
 - Caller speech is untrusted input: the system prompt says so, tool arguments are schema-validated, the model can reach exactly one low-risk tool.
 - Limits: `MAX_CALL_SECONDS`, `MAX_CONCURRENT_CALLS`, `DAILY_CALL_CAP`, plus the credit kill-switch above. Phone numbers are masked in storage and logs.
 - Outbound-call trigger and SMS are **off by default** (`OUTBOUND_ENABLED`, `SMS_ENABLED`). With SMS off, a mock receipt is recorded and shown in the console.
-- Secrets live only in environment variables. `.env` is git-ignored and `.env.example` holds placeholders. gitleaks runs as a pre-commit hook and in CI (`pre-commit install` once).
+- Secrets live only in environment variables, `.env` or `owner/key.json`; the last two are git-ignored and `.env.example` holds placeholders. The key file is not copied into the Docker image, so containers use `.env`. gitleaks runs as a pre-commit hook and in CI (`pre-commit install` once).
 
 ## Demonstrating a provider failure
 

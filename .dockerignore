@@ -1,4 +1,8 @@
 .env
+.env.*
+owner
+*key*.json
+.DS_Store
 .git
 data
 tests

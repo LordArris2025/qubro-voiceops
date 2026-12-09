@@ -4,6 +4,10 @@
 !.env.example
 *.pem
 *.key
+*key*.json
+# private folder: key.json, helper script, notes
+owner/
+.DS_Store
 
 # data and runtime
 data/
@@ -32,4 +36,3 @@ models/
 dist/
 build/
 *.zip
-.DS_Store

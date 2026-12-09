@@ -1,14 +1,46 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Hasrizal Husin
-"""Settings loaded from environment variables / .env. No secrets live in code."""
+"""Settings from environment variables, a private key file or .env. No secrets live in code."""
 from __future__ import annotations
 
+import json
+import os
+import sys
+from pathlib import Path
+
 from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
+
+DEFAULT_KEY_FILE = Path(__file__).resolve().parent.parent / "owner" / "key.json"
+
+
+class KeyFileSource(PydanticBaseSettingsSource):
+    """Reads owner/key.json (git-ignored). KEY_FILE overrides the path; an empty KEY_FILE turns it off."""
+
+    def get_field_value(self, field, field_name):  # pragma: no cover - __call__ reads the whole file
+        return None, field_name, False
+
+    def __call__(self) -> dict:
+        raw = os.environ.get("KEY_FILE", str(DEFAULT_KEY_FILE))
+        if not raw or not Path(raw).is_file():
+            return {}
+        try:
+            data = json.loads(Path(raw).read_text(encoding="utf-8-sig"))
+        except ValueError:
+            raise ValueError(f"{raw} is not valid JSON (check the quotes and commas)") from None
+        if not isinstance(data, dict):
+            raise ValueError(f'{raw} must look like {{"META_API_KEY": "..."}}')
+        fields = self.settings_cls.model_fields
+        return {k.lower(): v for k, v in data.items() if k.lower() in fields and v != ""}
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False, env_ignore_empty=True)
+
+    @classmethod
+    def settings_customise_sources(cls, settings_cls, init_settings, env_settings, dotenv_settings, file_secret_settings):
+        # Highest priority first.
+        return init_settings, env_settings, KeyFileSource(settings_cls), dotenv_settings, file_secret_settings
 
     # Public URL
     public_base_url: str = "http://localhost:8000"

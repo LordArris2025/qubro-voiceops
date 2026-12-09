@@ -3,6 +3,7 @@
 import pytest
 
 from app import nlu
+from app.config import Settings
 from app.db import Database
 from app.llm_base import MalformedToolCall
 from app.llm_chain import CircuitBreaker, FaultInjector, make_openai_provider
@@ -168,3 +169,25 @@ def test_local_reasoning_effort_is_optional():
     assert make_openai_provider("local", make_settings()).extra_body is None
     p = make_openai_provider("local", make_settings(local_reasoning_effort="none"))
     assert p.extra_body == {"reasoning_effort": "none"}
+
+
+def test_key_file_is_read_and_env_wins(tmp_path, monkeypatch):
+    key_file = tmp_path / "key.json"
+    key_file.write_text('{"META_API_KEY": "from-file"}')
+    dotenv = tmp_path / ".env"
+    dotenv.write_text("META_API_KEY=\n")
+    monkeypatch.setenv("KEY_FILE", str(key_file))
+    assert Settings(_env_file=str(dotenv)).meta_api_key == "from-file"
+    monkeypatch.setenv("META_API_KEY", "")
+    assert Settings(_env_file=None).meta_api_key == "from-file"
+    monkeypatch.setenv("META_API_KEY", "from-env")
+    assert Settings(_env_file=None).meta_api_key == "from-env"
+
+
+def test_broken_key_file_does_not_echo_its_content(tmp_path, monkeypatch):
+    key_file = tmp_path / "key.json"
+    key_file.write_text('{"META_API_KEY": secret-value}')
+    monkeypatch.setenv("KEY_FILE", str(key_file))
+    with pytest.raises(ValueError) as err:
+        Settings(_env_file=None)
+    assert "not valid JSON" in str(err.value) and "secret-value" not in str(err.value)
