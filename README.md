@@ -4,13 +4,13 @@ A real-time voice AI agent for incident intake. A field IT technician with busy 
 
 > **Demo system.** All sites, runbooks and on-call engineers are synthetic. The agent says so at the start of every call. It is not a real emergency line, and the on-call alert is only recorded on the console: no message is sent.
 
-Version: v4 (whole-number versions: v1, v2, v3, ...). See [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
+Version: v5 (whole-number versions: v1, v2, v3, ...). See [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
 
-## Status (v4)
+## Status (v5)
 
-What exists and is tested locally against simulators: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, benchmark harness (68 tests).
+What exists and is tested locally against simulators: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, benchmark harness (80 tests).
 
-**Not yet tested against live services:** a real Twilio call, the Meta Model API, the Gemini endpoint, a real local model, real SMS, the Twilio `Balance.json` check, and whether the `end` message cuts off the last spoken sentence. Nothing in this repo reports a measured latency; every latency figure below is a design target until measured with `tools/bench_llm.py` and real calls.
+**Measured once (v4, 9 Dec 2026):** the Meta Model API from a Mac, 20 benchmark prompts, one run: first useful output median 3048 ms and p95 4049 ms (targets 700 and 1500 ms, not met); valid and correct tool call 72 percent (target 95). Changes made since are not yet measured. **Not yet tested against live services:** a real Twilio call, the Gemini endpoint, a real local model, real SMS, the Twilio `Balance.json` check, and whether the `end` message cuts off the last spoken sentence. Other latency figures below are design targets.
 
 ### What the agent understands
 
@@ -36,6 +36,7 @@ Caller (PSTN number or browser softphone)
 - **The model only extracts details.** Confirmation, read-back, tool execution and the closing script are code. A ticket cannot be created by the model: `create_dispatch_ticket` is not exposed to it, and a tool call for anything but `record_details` counts as a malformed call and triggers failover.
 - **State machine:** GREETING, COLLECTING, CONFIRMING, EXECUTING, CLOSING, plus HANDOFF/ENDED (DTMF 0, caller asks for an operator, time cap). One ticket per call (idempotency key).
 - **Barge-in:** on `interrupt` the running turn is cancelled immediately, unsent tokens are dropped, and the conversation history is cut at `utteranceUntilInterrupt` so the model knows what the caller actually heard. Barge-in never changes state; a ticket in flight is not cancelled and its result is still announced.
+- **Rules first** (`RULES_FIRST=true`): when keyword rules can read a report clearly, the agent answers without calling a model. The model is used when the rules find nothing, the caller sounds unsure, or a detail seems to be mentioned but not read. The read-back and spoken "yes" still guard every ticket.
 - **LLM chain** (`LLM_CHAIN=meta,local,deterministic`; a tier without a key is left out): per-tier circuit breaker (skipped for `BREAKER_COOLDOWN_S` after `BREAKER_FAILURES` consecutive failures). Failover on: connection error, HTTP 5xx or 429, no first event within `LLM_FIRST_TOKEN_TIMEOUT_S`, malformed or disallowed tool call, empty reply. A failure mid-sentence continues on the next tier after a short bridge phrase. The deterministic tier needs no LLM (keyword extraction plus fixed questions) and still files tickets, so a call never dead-ends.
 - **Tokens are streamed straight to Twilio** (`last:false`, then `last:true`).
 
@@ -130,7 +131,7 @@ Voice settings (`CR_LANGUAGE`, `CR_TRANSCRIPTION_PROVIDER`, `CR_TTS_PROVIDER`, `
 2. In the console, under "Provider events", paste the token, pick a tier and a mode, press **Inject failure**, then report a fault.
 3. Press **Clear** to remove faults and reset the circuit breakers before the next take.
 
-A fault affects **every** call on the server, including other people's, and expires after `FAULT_TTL_S` (120 s). Leave the token empty while judges are testing unless you are recording. Failover only shows on turns that use a model (collecting details), not on the "yes" or the closing. The same thing by hand: `POST /api/fault` with header `X-Admin-Token` and body `{"tier": "meta", "mode": "500"}` (`{}` clears).
+A fault affects **every** call on the server, including other people's, and expires after `FAULT_TTL_S` (120 s). Leave the token empty while judges are testing unless you are recording. Failover only shows on turns that use a model (collecting details), not on the "yes" or the closing; rules-first is switched off while a fault is active so every collecting turn uses the chain. The same thing by hand: `POST /api/fault` with header `X-Admin-Token` and body `{"tier": "meta", "mode": "500"}` (`{}` clears).
 
 ## Known gaps and things to verify
 

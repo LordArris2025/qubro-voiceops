@@ -97,6 +97,11 @@ def build_system_prompt(slots: Slots) -> str:
         "Rules:\n"
         "- When the caller states any detail, call record_details with only the details they gave. Never guess, "
         "and never infer a priority from how bad the fault sounds.\n"
+        "- Priority words spoken by the caller count as a priority: critical or urgent = p1, high = p2, "
+        "medium or moderate = p3, low = p4.\n"
+        "- Issue type guide: network_outage (switch, router, internet, wifi); server_down (server or storage not "
+        "responding); power_ups (power cut or trip, breaker, UPS alarm); cctv_offline (camera); access_control "
+        "(door, card reader); cooling (air conditioning, high rack temperature).\n"
         "- Reply with one short spoken sentence, at most 20 words. No lists, markdown or emojis.\n"
         f"- Ask for exactly one missing detail at a time. Missing now: {missing}. Already recorded: {known}.\n"
         "- Never say a ticket was created, never give reference codes, never say anyone was notified. The system does "
@@ -345,6 +350,20 @@ class Agent:
         ctx = {"user_text": text, "slots": asdict(self.slots), "missing": self.slots.missing()}
         streamed = False
         applied = False
+        # Rules first: clear reports are answered without waiting for a model. Off while a fault is
+        # injected, so that the failover demonstration still goes through the chain.
+        if self.settings.rules_first and not self.chain.faults_active():
+            found = nlu.extract_slots(text)
+            if nlu.rules_are_enough(text, found, asdict(self.slots)):
+                await self._apply_record(found)
+                self._provider = "rules"
+                self.emit("provider", {"name": "rules", "ttft_ms": round((time.perf_counter() - self._t0) * 1000, 1)})
+                if self.slots.complete:
+                    self._set_state(State.CONFIRMING)
+                    yield self._speak(self._readback(), last=True)
+                else:
+                    yield self._speak(self._next_question(True), last=True)
+                return
         try:
             async for ev in self.chain.stream(build_messages(self.slots, self.history, self.settings.history_max_messages),
                                               LLM_TOOL_SPECS, ctx):

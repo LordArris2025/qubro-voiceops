@@ -142,6 +142,13 @@ class ChainRouter:
         self.first_token_timeout_s = first_token_timeout_s
         self.bridge_phrase = bridge_phrase
 
+    def faults_active(self) -> bool:
+        return any(
+            injector.mode_for(t.name)
+            for t in self.tiers
+            if (injector := getattr(t.provider, "injector", None)) is not None
+        )
+
     def reset_breakers(self) -> None:
         for t in self.tiers:
             if t.breaker:

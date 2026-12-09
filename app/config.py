@@ -89,6 +89,7 @@ class Settings(BaseSettings):
     bridge_phrase: str = "Sorry, let me try that again."
 
     # Dialogue
+    rules_first: bool = True  # answer clear reports from keyword rules, use a model only when unclear
     history_max_messages: int = 8
     filler_after_s: float = 0.3
 

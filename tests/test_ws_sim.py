@@ -279,3 +279,39 @@ async def test_wrong_value_from_model_is_not_a_failure(env, new_call):
     await sim.say("block zulu")
     await sim.wait_utterance("didn't catch")
     assert not any(e["type"] == "failover" for e in bus._ring)
+
+
+async def test_rules_first_answers_clear_report_without_a_model(new_call):
+    settings = make_settings(rules_first=True)
+    provider = ScriptedProvider("meta")
+    chain, _ = make_chain(settings, [provider])
+    sim = new_call(chain=chain, settings_override=settings)
+    await sim.setup()
+    await sim.say("the network is down at data hall two, priority one")
+    await sim.wait_utterance("Is that correct")
+    assert provider.calls == 0
+    await sim.say("yes")
+    await sim.wait_utterance("Ticket filed")
+
+
+async def test_rules_first_asks_the_model_when_unclear(new_call):
+    settings = make_settings(rules_first=True)
+    provider = ScriptedProvider("meta")
+    chain, _ = make_chain(settings, [provider])
+    sim = new_call(chain=chain, settings_override=settings)
+    await sim.setup()
+    await sim.say("something strange is going on here")
+    await sim.wait_utterance("which site")
+    assert provider.calls == 1
+
+
+async def test_rules_first_is_off_while_a_fault_is_injected(new_call):
+    settings = make_settings(rules_first=True)
+    provider = ScriptedProvider("meta")
+    chain, injector = make_chain(settings, [provider])
+    injector.set("meta", "500")
+    sim = new_call(chain=chain, settings_override=settings)
+    await sim.setup()
+    await sim.say("the network is down at data hall two, priority one")
+    await sim.wait_utterance("Is that correct")
+    assert injector.calls["meta"] == 1

@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app import nlu  # noqa: E402
 from app.agent import Slots, build_messages  # noqa: E402
 from app.config import Settings  # noqa: E402
-from app.llm_base import ProviderError, Token, ToolCall  # noqa: E402
+from app.llm_base import ProviderError, Started, Token, ToolCall  # noqa: E402
 from app.llm_chain import make_openai_provider  # noqa: E402
 from app.llm_openai import OpenAICompatProvider  # noqa: E402
 from app.tools import LLM_TOOL_SPECS, validate_tool_call  # noqa: E402
@@ -62,16 +62,21 @@ async def one(provider, prompt: dict) -> dict:
     tool_ok = None
     tool_match = None
     error = None
+    first_chunk = None
+    tool_args = []
     try:
         async for ev in provider.stream(messages, LLM_TOOL_SPECS, {"user_text": prompt["text"]}):
             now = time.perf_counter()
             max_gap = max(max_gap, (now - last_event) * 1000) if first_useful else max_gap
             last_event = now
+            if isinstance(ev, Started):
+                first_chunk = now
             if isinstance(ev, Token):
                 text += ev.text
                 first_useful = first_useful or now
             elif isinstance(ev, ToolCall):
                 first_useful = first_useful or now
+                tool_args.append(ev.args)
                 try:
                     model = validate_tool_call(ev.name, ev.args)
                     tool_ok = True
@@ -90,7 +95,8 @@ async def one(provider, prompt: dict) -> dict:
     expects_tool = bool(prompt["expected"])
     return {
         "prompt": prompt["text"], "error": error, "first_useful_ms": None if first_useful is None else (first_useful - t0) * 1000,
-        "total_ms": total, "max_gap_ms": max_gap, "tool_valid": tool_ok, "tool_matches_expected": tool_match,
+        "total_ms": total,
+        "first_chunk_ms": None if first_chunk is None else (first_chunk - t0) * 1000, "tool_args": tool_args, "max_gap_ms": max_gap, "tool_valid": tool_ok, "tool_matches_expected": tool_match,
         "expects_tool": expects_tool, "sentences": sentences, "text": text[:160],
     }
 
@@ -131,13 +137,28 @@ async def main() -> int:
     for name, prov in provs.items():
         for p in prompts[: args.warmup]:
             await one(prov, p)
-        rows = [await one(prov, p) for _ in range(args.runs) for p in prompts]
+        rows = []
+        todo = [p for _ in range(args.runs) for p in prompts]
+        for i, p in enumerate(todo, 1):
+            row = await one(prov, p)
+            rows.append(row)
+            print(f"   [{name} {i}/{len(todo)}] {row['total_ms'] / 1000:.1f} s {row['error'] or 'ok'}", flush=True)
         report[name] = {"summary": summarise(rows), "rows": rows}
         s = report[name]["summary"]
         print(f"\n== {name} ({prov.model}) n={s['n']} errors={s['errors']}")
         print(f"   first useful output: median {s['ttft_median_ms']:.0f} ms, p95 {s['ttft_p95_ms']:.0f} ms")
         print(f"   valid and correct tool call: {s['tool_valid_and_correct_pct']:.0f} %")
         print(f"   stalls (> {STALL_GAP_MS} ms gap): {s['stalls']}; replies over 2 sentences: {s['replies_over_2_sentences']}")
+        chunks = [r["first_chunk_ms"] for r in rows if r["first_chunk_ms"] is not None]
+        if chunks:
+            limit = settings.llm_first_token_timeout_s
+            late = sum(1 for c in chunks if c > limit * 1000)
+            print(f"   first data from server: median {statistics.median(chunks):.0f} ms, max {max(chunks):.0f} ms; "
+                  f"{late} of {len(chunks)} over the {limit} s failover limit")
+        for r in rows:
+            wrong = r["expects_tool"] and not (r["tool_valid"] and r["tool_matches_expected"])
+            if wrong and not r["error"]:
+                print(f"   missed: {r['prompt']!r} -> {r['tool_args']}")
         if s["errors"] == s["n"]:
             print("   every request failed: is the server running and are LOCAL_*/META_*/GEMINI_* set? No gate result.")
             continue

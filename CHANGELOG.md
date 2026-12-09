@@ -2,6 +2,13 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v5 - 2026-12-09
+
+- Rules first (`RULES_FIRST=true`): clear reports are handled by keyword rules without a model call.
+- Prompt and tool description now map priority words (critical, high, medium, low) and describe each issue type.
+- Benchmark shows progress, time to first data against the failover limit, and what the model sent on missed prompts.
+- First live Meta benchmark, on v4, from a Mac, 20 prompts, one run: first useful output median 3048 ms, p95 4049 ms; valid and correct tool call 72 percent. The v5 prompt change is not yet measured.
+
 ## v4 - 2026-12-09
 
 - Keys can be kept in `owner/key.json`. Priority: environment variable, then `owner/key.json`, then `.env`. Empty environment variables are ignored. `KEY_FILE` changes the path or, if empty, turns the file off.

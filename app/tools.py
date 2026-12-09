@@ -90,7 +90,7 @@ LLM_TOOL_SPECS: list[dict] = [
                 "properties": {
                     "incident_type": {"type": "string", "enum": list(INCIDENT_TYPES), "description": "Kind of fault."},
                     "zone": {"type": "string", "enum": list(ZONES), "description": "Site where the fault is."},
-                    "severity": {"type": "string", "enum": list(SEVERITIES), "description": "Priority, p1 is most urgent."},
+                    "severity": {"type": "string", "enum": list(SEVERITIES), "description": "Priority, p1 is most urgent. critical or urgent=p1, high=p2, medium=p3, low=p4."},
                     "summary": {"type": "string", "description": "Short factual note, under 200 characters."},
                 },
             },

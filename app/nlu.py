@@ -202,3 +202,29 @@ def closing_intent(text: str) -> str:
     if classify_confirmation(text) == "yes":
         return "sms"
     return "other"
+
+
+_HEDGE = re.compile(r"\b(?:or|maybe|either|unsure|not sure|don't know|do not know)\b")
+_PRIORITY_CUE = re.compile(r"\b(?:priority|severity|p\s?\d|critical|urgent|high|medium|moderate|low)\b")
+_SITE_CUE = re.compile(r"\b(?:block|hall|site|building|floor|room)\b")
+
+
+def rules_are_enough(text: str, found: dict, known: dict) -> bool:
+    """True when the keyword result can be used without asking a model.
+
+    False when nothing was found, the caller sounds unsure, or the sentence seems to mention a detail
+    that the rules could not read.
+    """
+    if not found:
+        return False
+    low = text.lower().replace("\u2019", "'")
+    if _HEDGE.search(low):
+        return False
+    have = {k for k, v in {**known, **found}.items() if v and k in ("incident_type", "zone", "severity")}
+    if len(have) == 3 or len(low.split()) <= 6:
+        return True
+    if "incident_type" not in have:
+        return False
+    if "severity" not in have and _PRIORITY_CUE.search(low):
+        return False
+    return not ("zone" not in have and _SITE_CUE.search(low))

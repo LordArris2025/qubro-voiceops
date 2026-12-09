@@ -191,3 +191,16 @@ def test_broken_key_file_does_not_echo_its_content(tmp_path, monkeypatch):
     with pytest.raises(ValueError) as err:
         Settings(_env_file=None)
     assert "not valid JSON" in str(err.value) and "secret-value" not in str(err.value)
+
+
+@pytest.mark.parametrize("text,known,expected", [
+    ("the network is down at data hall two priority one", {}, True),
+    ("we have a UPS alarm in block B", {}, True),
+    ("it's Block B", {}, True),
+    ("hello, can you hear me", {}, False),
+    ("I think it is block A or maybe block C", {}, False),
+    ("the whole thing went kaput over at block C this morning", {}, False),
+    ("the server is down somewhere near the loading building on site", {}, False),
+])
+def test_rules_are_enough(text, known, expected):
+    assert nlu.rules_are_enough(text, nlu.extract_slots(text), known) is expected

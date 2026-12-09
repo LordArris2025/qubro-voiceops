@@ -54,7 +54,7 @@ class ScriptedProvider:
 
 def make_settings(**kw) -> Settings:
     base = dict(
-        _env_file=None, db_path=":memory:", validate_twilio_signature=False, end_delay_per_char_s=0.0,
+        _env_file=None, rules_first=False, db_path=":memory:", validate_twilio_signature=False, end_delay_per_char_s=0.0,
         llm_first_token_timeout_s=0.15, filler_after_s=0.05, ws_signing_secret="test-secret",
         breaker_failures=2, breaker_cooldown_s=60, max_call_seconds=30, bridge_phrase="Sorry, let me try that again.",
     )
