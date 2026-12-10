@@ -141,9 +141,10 @@ class Database:
     async def get_call(self, call_id: int) -> dict[str, Any] | None:
         return await self._one("SELECT * FROM calls WHERE id=?", (call_id,))
 
-    async def count_calls_today(self) -> int:
+    async def count_calls_today(self, channel: str = "pstn") -> int:
+        """Calls started since 00:00 UTC on the given channel ('pstn' or 'web-sim')."""
         day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        row = await self._one("SELECT COUNT(*) AS n FROM calls WHERE started_at >= ? AND channel='pstn'", (day,))
+        row = await self._one("SELECT COUNT(*) AS n FROM calls WHERE started_at >= ? AND channel=?", (day, channel))
         return int(row["n"]) if row else 0
 
     # turns

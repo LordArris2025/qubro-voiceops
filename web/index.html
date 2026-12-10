@@ -186,6 +186,9 @@
         if (!lastAssistantEl) { lastAssistantEl = addMsg('assistant', ''); heard = ''; }
         if (msg.token) { heard += msg.token; lastAssistantEl.lastChild.textContent = heard; $('transcript').scrollTop = 1e9; }
         if (msg.last) lastAssistantEl = null;
+      } else if (msg.type === 'limit') {
+        $('transcript').appendChild(el('div', 'note', msg.message));
+        log($('events'), 'simulator not started: ' + msg.reason, 'warn');
       } else if (msg.type === 'end') { ws && ws.close(); }
     };
   };

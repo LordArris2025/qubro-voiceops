@@ -4,13 +4,13 @@ A real-time voice AI agent for incident intake. A field IT technician with busy 
 
 > **Demo system.** All sites, runbooks and on-call engineers are synthetic. The agent says so at the start of every call. It is not a real emergency line, and the on-call alert is only recorded on the console: no message is sent.
 
-Version: v6 (whole-number versions: v1, v2, v3, ...). See [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
+Version: v8 (whole-number versions: v1, v2, v3, ...). See [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
 
-## Status (v6)
+## Status (v8)
 
-What exists and is tested locally against simulators: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, benchmark harness (80 tests).
+What exists and is tested locally against simulators: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, daily limits for the phone line and the web simulator (all visitors together, and per visitor), benchmark harness (101 tests on Python 3.11).
 
-**Measured, Meta Model API from a Mac, 20 benchmark prompts, one run each (9 Dec 2026):** v4: first useful output median 3048 ms, p95 4049 ms, valid and correct tool call 72 percent. v5: median 2627 ms, p95 3864 ms, tool call 100 percent, on prompts written by the project itself. Latency targets (700 and 1500 ms) are not met. **Not yet tested against live services:** a real Twilio call, the Gemini endpoint, a real local model, real SMS, the Twilio `Balance.json` check, and whether the `end` message cuts off the last spoken sentence. Other latency figures below are design targets.
+**Measured, Meta Model API from a Mac, 20 benchmark prompts, one run each (9 Dec 2026):** v4: first useful output median 3048 ms, p95 4049 ms, valid and correct tool call 72 percent. v5: median 2627 ms, p95 3864 ms, tool call 100 percent, on prompts written by the project itself. Latency targets (700 and 1500 ms) are not met. **Not yet tested against live services:** a real Twilio call, a Render deployment, the Gemini endpoint, a real local model, real SMS, the Twilio `Balance.json` check, and whether the `end` message cuts off the last spoken sentence. Other latency figures below are design targets.
 
 ### What the agent understands
 
@@ -54,13 +54,68 @@ LLM_CHAIN=deterministic uvicorn app.main:app --port 8000
 # open http://localhost:8000 and press "Start simulator call"
 ```
 
-The console's simulator runs the real agent over the same protocol Twilio uses, so judges can see the agent work even if telephony credit runs out. `SIMULATOR_ONLY=true`, or a Twilio balance below `CREDIT_MIN_BALANCE_USD`, makes the phone webhook politely decline new calls and leaves the simulator running.
+The console's simulator runs the real agent over the same protocol Twilio uses, so judges can see the agent work even if telephony credit runs out. `SIMULATOR_ONLY=true`, or a Twilio balance below `CREDIT_MIN_BALANCE_USD`, makes the phone webhook politely decline new calls and leaves the simulator running. For local testing set `SIM_DAILY_CAP` high (for example `SIM_DAILY_CAP=1000`), or the default of 100 simulator calls a day applies. The per-visitor limit does not apply on your own computer (see "Per-visitor limits").
+
+## Limits, and testing instructions for judges
+
+The project is free to use and needs **no login, account or access code**. There are two ways to try it:
+
+1. **Phone:** call the demo number (the number is given in the submission; it is a Twilio US number, so your own carrier's international rates apply when you call from outside the US).
+2. **Web simulator:** open the public address of the server, press **Start simulator call** and type what the caller says. No telephony is used, so there is no call charge.
+
+To keep cost and abuse bounded, the server applies these limits. They are settings, not code, and they are stated here so nobody is surprised. Each visitor has an allowance of their own, so one person using theirs up does not block anyone else; the all-visitors limits are a backstop for the owner's costs.
+
+| Limit | Setting | Default | What the user sees when it is reached |
+|---|---|---|---|
+| Simulator calls per visitor per UTC day | `SIM_PER_IP_DAILY_CAP` | 5 | The console says this visitor reached the daily limit and that it resets at 00:00 UTC. `0` = no per-visitor limit. |
+| Simulator calls per UTC day, all visitors | `SIM_DAILY_CAP` | 100 | The console says the simulator reached its daily limit for all visitors. `0` turns the simulator off. |
+| Phone calls per caller number per UTC day | `PHONE_PER_NUMBER_DAILY_CAP` | 3 | The line says this number reached its daily limit. `0` = no per-number limit. |
+| Phone calls per UTC day, all callers | `DAILY_CALL_CAP` | 10 | The line says it reached its daily limit and points to the web simulator. |
+| Length of one call or simulator session | `MAX_CALL_SECONDS` | 180 | The call ends. |
+| Calls at the same time (phone and simulator together) | `MAX_CONCURRENT_CALLS` | 2 | The line says it is busy; the console asks to try again in a minute. |
+
+Notes:
+- The UTC day starts at 08:00 in Malaysia and, in winter, at 16:00 the previous day in US Pacific time.
+- The all-visitors counters come from the database. The per-visitor and per-number counters are kept **in memory only**. If the host restarts, all of them start again from zero, so these are working limits and not a hard guarantee.
+- Web simulator calls use paid model tokens (see "LLM tiers"); that is why they have limits of their own.
+- If a limit blocks a judge during the Judging Period (4 to 16 February 2027), the owner can raise it by changing the environment variable on the host and restarting; no code change is needed.
+
+### Per-visitor limits
+
+- **Privacy:** a visitor's address and a caller's number are used only as keys in memory for the current UTC day. They are never written to the database or the log (stored calls keep only a masked number, as before).
+- **What counts as one visitor:** the address the server sees. IPv6 visitors count per /64 block, so changing the last half of the address does not give a fresh allowance. People who share an address (an office, a university, a mobile network) share an allowance. A visitor who changes network (for example with a VPN) gets a new one, which is why the all-visitors limits stay.
+- **Not limited per visitor:** private and loopback addresses (your own computer, tests), because visitors cannot be told apart there. Likewise a hidden or unusual caller number is not limited per number. The all-visitors limits still apply to them.
+- **Behind a proxy (Render):** the server sees the proxy's address unless it is told how many proxies sit in front of it. `TRUSTED_PROXY_HOPS` is that number. The server then takes the address the trusted proxy added at the **end** of `X-Forwarded-For`, so a first entry faked by the visitor is ignored. A wrong value is harmful: too low and visitors can fake their address, too high and everyone falls back to the proxy's address. After deploying:
+  1. Open `https://<your-service>/api/whoami` in a browser. It shows only your own address as the server reads it: `client_ip`, `socket_ip`, `x_forwarded_for`, `trusted_proxy_hops` and `per_visitor_limit_applies`.
+  2. With `TRUSTED_PROXY_HOPS=0` (default), `client_ip` is the proxy's address and `per_visitor_limit_applies` is probably `false`. Set `TRUSTED_PROXY_HOPS` to 1, restart, and open the page again: `client_ip` should now be your real public address. Check it against a "what is my IP" site, and open the page from a phone on mobile data to see a different address.
+  3. If `x_forwarded_for` lists more than one address and `client_ip` is still not yours, try 2. Do not guess: confirm with your own address each time.
+  4. Only then set `SIM_PER_IP_DAILY_CAP=5` (in `render.yaml` it starts at `0`, off, until this check is done).
+  This has **not** been verified on a live Render service yet.
+
+## Deploy on Render
+
+Not yet tested on a live Render service. The file [`render.yaml`](render.yaml) describes the service and contains no secrets.
+
+1. In Render, create a **Blueprint** from this GitHub repository. Render reads `render.yaml`.
+2. When Render asks for values, type them there (never in the repository): `META_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, and `PUBLIC_BASE_URL`. Render asks only when the Blueprint is first created; to change a value later, use the service's **Environment** tab. `WS_SIGNING_SECRET` is generated by Render.
+3. `PUBLIC_BASE_URL` must be the exact `https://` address of the service, without a trailing slash. After the first deploy, check the real address on the service page and correct the variable if it differs from what you typed.
+4. Open `https://<your-service>/health`. It should answer `{"status":"ok", ...}`.
+5. Do the `/api/whoami` check in "Per-visitor limits" above, then switch the per-visitor limit on.
+6. In Twilio, set the number's voice webhook (HTTP POST) to `https://<your-service>/twiml`.
+
+`render.yaml` pins `PYTHON_VERSION` to the version the tests run on. Render's own default is newer and has not been tested with this project. **[VERIFY]** the first build log shows that version.
+
+### Hosting
+
+- **While building:** the Render Free plan plus a monitor such as UptimeRobot that opens `/health` every few minutes. Per Render's documentation the Free plan sleeps after a period without traffic and its files are lost on restart, so tickets in SQLite disappear (acceptable for synthetic demo data). **[VERIFY]** the current limits on render.com. The Free plan is not meant for production use.
+- **Judging period:** change `plan: free` to a paid plan before 4 February 2027, so the project is always awake and does not depend on the monitor. **[VERIFY]** the current price on render.com.
+- The region is left at Render's default. Its effect on call latency has not been measured.
 
 ## LLM tiers
 
 All model tiers speak the OpenAI-compatible chat API, so they are interchangeable.
 
-**meta** (primary for the public demo): Meta Model API at `https://api.meta.ai/v1`. Set `META_API_KEY`; `META_MODEL` defaults to `muse-spark-1.3`. The model always reasons and reasoning tokens count against the limit, so the app sends `META_REASONING_EFFORT=minimal`, `max_completion_tokens` from `META_MAX_TOKENS=1024` and no `temperature`. Do not switch to `muse-spark-1.3-contributor`: it lets Meta train on prompts and replies. Usage is billed per token, **including calls made in the web simulator**, which `DAILY_CALL_CAP` does not count. If the first output often takes longer than `LLM_FIRST_TOKEN_TIMEOUT_S`, the chain will fail over: check with the benchmark.
+**meta** (primary for the public demo): Meta Model API at `https://api.meta.ai/v1`. Set `META_API_KEY`; `META_MODEL` defaults to `muse-spark-1.3`. The model always reasons and reasoning tokens count against the limit, so the app sends `META_REASONING_EFFORT=minimal`, `max_completion_tokens` from `META_MAX_TOKENS=1024` and no `temperature`. Do not switch to `muse-spark-1.3-contributor`: it lets Meta train on prompts and replies. Usage is billed per token, **including calls made in the web simulator**, which `DAILY_CALL_CAP` does not count; `SIM_DAILY_CAP` and `SIM_PER_IP_DAILY_CAP` limit them instead. If the first output often takes longer than `LLM_FIRST_TOKEN_TIMEOUT_S`, the chain will fail over: check with the benchmark.
 
 **gemini** (optional, e.g. `LLM_CHAIN=meta,gemini,deterministic`): Gemini API through its OpenAI-compatible endpoint. Set `GEMINI_API_KEY`; `GEMINI_MODEL` defaults to `gemini-3.8-flash`. That model thinks by default (`medium`), so the app sends `GEMINI_REASONING_EFFORT=low`, allows `GEMINI_MAX_TOKENS=1024` (thinking tokens count against the limit) and sends no `temperature` (deprecated). If its first output often takes longer than `LLM_FIRST_TOKEN_TIMEOUT_S`, the chain will fail over: check with the benchmark.
 
@@ -121,7 +176,7 @@ Voice settings (`CR_LANGUAGE`, `CR_TRANSCRIPTION_PROVIDER`, `CR_TTS_PROVIDER`, `
 
 - `X-Twilio-Signature` is validated on `/twiml`. The WebSocket accepts a call only if its `setup` carries a short-lived HMAC token that `/twiml` signed for that `CallSid`.
 - Caller speech is untrusted input: the system prompt says so, tool arguments are schema-validated, the model can reach exactly one low-risk tool.
-- Limits: `MAX_CALL_SECONDS`, `MAX_CONCURRENT_CALLS`, `DAILY_CALL_CAP`, plus the credit kill-switch above. Phone numbers are masked in storage and logs.
+- Limits: `MAX_CALL_SECONDS`, `MAX_CONCURRENT_CALLS`, `DAILY_CALL_CAP`, `PHONE_PER_NUMBER_DAILY_CAP`, `SIM_DAILY_CAP`, `SIM_PER_IP_DAILY_CAP` (see "Limits" above), plus the credit kill-switch above. Phone numbers are masked in storage and logs.
 - Outbound-call trigger and SMS are **off by default** (`OUTBOUND_ENABLED`, `SMS_ENABLED`). With SMS off, a mock receipt is recorded and shown in the console.
 - Secrets live only in environment variables, `.env` or `owner/key.json`; the last two are git-ignored and `.env.example` holds placeholders. The key file is not copied into the Docker image, so containers use `.env`. gitleaks runs as a pre-commit hook and in CI (`pre-commit install` once).
 
@@ -149,6 +204,7 @@ A fault affects **every** call on the server, including other people's, and expi
 app/        main.py (HTTP, webhook, WS endpoints)  ws_relay.py (protocol session)  agent.py (state machine)
             llm_chain.py (router, breaker, faults)  llm_openai.py (provider)  tools.py  nlu.py  db.py  config.py
 web/        index.html (operations console and simulator)
+render.yaml Render Blueprint (no secrets)
 tests/      simulator scenarios, unit, API and provider tests
 tools/      bench_llm.py, bench_prompts.json
 ```

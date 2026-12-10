@@ -1,0 +1,54 @@
+# Render Blueprint for Qubro VoiceOps. NO SECRETS in this file.
+# Keys marked "sync: false" are typed in the Render dashboard; Render asks for them only when the
+# Blueprint is first created, so add or change them later under the service's Environment tab.
+# Steps: see "Deploy on Render" in README.md.
+services:
+  - type: web
+    name: qubro-voiceops
+    runtime: python
+    plan: free                      # change to a paid plan before the judging period (README, "Hosting")
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers
+    healthCheckPath: /health        # also the address to give to UptimeRobot
+    autoDeployTrigger: commit       # redeploy on every push to the connected branch
+    envVars:
+      # Render's default Python is newer than the one the tests run on (3.11), so pin it.
+      # [VERIFY] the first build log shows this exact version; change it if Render rejects it.
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: LLM_CHAIN
+        value: meta,deterministic
+      - key: LLM_FIRST_TOKEN_TIMEOUT_S
+        value: "5"
+      - key: VALIDATE_TWILIO_SIGNATURE
+        value: "true"
+      # Cost and abuse limits (values are documented in README, "Limits")
+      - key: DAILY_CALL_CAP
+        value: "10"
+      - key: PHONE_PER_NUMBER_DAILY_CAP
+        value: "3"
+      - key: SIM_DAILY_CAP
+        value: "100"
+      # Per-visitor simulator limit: 0 (off) until TRUSTED_PROXY_HOPS has been checked with /api/whoami on the
+      # live service. Then set TRUSTED_PROXY_HOPS and change this to 5 in the dashboard (README, "Per-visitor limits").
+      - key: SIM_PER_IP_DAILY_CAP
+        value: "0"
+      - key: MAX_CALL_SECONDS
+        value: "180"
+      - key: MAX_CONCURRENT_CALLS
+        value: "2"
+      # Random signing secret, generated once by Render; never typed or committed.
+      - key: WS_SIGNING_SECRET
+        generateValue: true
+      # Typed in the dashboard. PUBLIC_BASE_URL must equal the exact https address Twilio calls,
+      # for example https://qubro-voiceops.onrender.com (no trailing slash), or signature checks fail.
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: META_API_KEY
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_PHONE_NUMBER
+        sync: false

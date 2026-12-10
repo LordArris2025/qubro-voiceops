@@ -94,9 +94,15 @@ class Settings(BaseSettings):
     filler_after_s: float = 0.3
 
     # Limits and guards
-    max_call_seconds: float = 240.0
+    max_call_seconds: float = 180.0
     max_concurrent_calls: int = 2
-    daily_call_cap: int = 40
+    daily_call_cap: int = 10  # phone calls per UTC day, everyone together
+    phone_per_number_daily_cap: int = 3  # phone calls per caller number per UTC day; 0 = no per-number limit
+    sim_daily_cap: int = 100  # web simulator calls per UTC day, everyone together (they cost model tokens); 0 turns the simulator off
+    sim_per_ip_daily_cap: int = 5  # simulator calls per visitor per UTC day; 0 = no per-visitor limit
+    # How many proxies sit in front of the app (Render: check /api/whoami). 0 = use the socket address.
+    # Wrong values make visitors share one bucket or let them fake their address, so verify before raising it.
+    trusted_proxy_hops: int = 0
     end_delay_per_char_s: float = 0.06
     end_delay_max_s: float = 6.0
     simulator_only: bool = False

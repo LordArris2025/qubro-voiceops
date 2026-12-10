@@ -2,6 +2,26 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v8 - 2026-12-10
+
+- Fairer limits. The all-visitors simulator limit `SIM_DAILY_CAP` (default 30) is now a backstop of 100, and each visitor also has `SIM_PER_IP_DAILY_CAP` (default 5 per UTC day). One visitor using their allowance no longer blocks everyone else.
+- Phone: `PHONE_PER_NUMBER_DAILY_CAP` (default 3 per caller number per UTC day) on top of `DAILY_CALL_CAP` (10 for everyone). The caller's number is checked from the Twilio request; hidden or odd numbers are not limited per number.
+- The per-visitor and per-number counters are kept in memory only: no address or number is written to the database or the log. They start again from zero on restart.
+- Reading the visitor's address behind a proxy: `TRUSTED_PROXY_HOPS` (default 0) takes the entry the trusted proxy added to `X-Forwarded-For`, so a faked first entry does not count. Addresses that cannot tell visitors apart (private, loopback) are not limited per visitor, and IPv6 counts per /64.
+- `GET /api/whoami` shows the caller their own address as the server reads it, to choose `TRUSTED_PROXY_HOPS` after deploying. The existing token and fault rate limits use the same address reading.
+- `render.yaml`: `SIM_PER_IP_DAILY_CAP` starts at 0 (off) until `TRUSTED_PROXY_HOPS` is verified on the live service; new defaults for the other limits.
+- README: limits table, "Per-visitor limits", privacy note. 101 tests pass on Python 3.11 (17 new).
+
+## v7 - 2026-12-10
+
+- Web simulator has its own daily limit, `SIM_DAILY_CAP` (default 30 per UTC day, `0` turns it off). Simulator calls use paid model tokens and were not limited by the day before. When a limit is reached the console now shows why (`limit` message) instead of closing silently; this also covers "busy". Phone calls and simulator calls are counted separately.
+- Default limits changed: `DAILY_CALL_CAP` 40 to 10, `MAX_CALL_SECONDS` 240 to 180. Both are settings and can be raised on the host.
+- `/health` also answers HEAD, for uptime monitors that use it.
+- `render.yaml` added (Render Blueprint, no secrets; keys are typed in the Render dashboard). Python is pinned to 3.11.9. Not yet tried on a real Render service.
+- README: "Limits, and testing instructions for judges", "Deploy on Render" and hosting notes.
+- `owner/run.sh` sets `SIM_DAILY_CAP=1000` for local testing.
+- 84 tests (4 new, 1 changed) pass on Python 3.11.
+
 ## v6 - 2026-12-09
 
 - `LLM_FIRST_TOKEN_TIMEOUT_S` default raised from 2.5 to 5: in the v5 benchmark (Mac, 20 prompts, one run) 10 of 20 Meta requests took over 2.5 s to send data. The same run: first useful output median 2627 ms, p95 3864 ms, valid and correct tool call 100 percent.

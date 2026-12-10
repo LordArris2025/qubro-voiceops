@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Response, WebSocket, WebSocketDisconnect
+from starlette.requests import HTTPConnection
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict
 from twilio.request_validator import RequestValidator
@@ -20,7 +21,7 @@ from . import __version__
 from .agent import GREETING_TEXT
 from .config import Settings
 from .db import Database
-from .guards import CallLimiter, RateLimiter
+from .guards import CallLimiter, RateLimiter, client_ip, ip_bucket
 from .llm_chain import FAULT_MODES, ChainRouter, FaultInjector, build_chain
 from .security import mask_number, sign_ws_token, verify_ws_token
 from .telemetry import Bus
@@ -30,6 +31,13 @@ from .ws_relay import AuthError, Disconnected, RelaySession
 
 log = logging.getLogger("voiceops")
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+SIM_LIMIT_MESSAGES = {
+    "daily_cap": "The web simulator has reached its daily limit for all visitors (it uses paid model tokens). "
+                 "It resets at 00:00 UTC. You can also call the demo phone number.",
+    "ip_cap": "You have reached the daily limit of simulator calls for one visitor (it uses paid model tokens). "
+              "It resets at 00:00 UTC. You can also call the demo phone number.",
+    "busy": "The simulator is busy with other callers. Please try again in a minute.",
+}
 
 
 class FaultRequest(BaseModel):
@@ -52,6 +60,12 @@ def create_app(
     limiter = CallLimiter(settings, db)
     token_limit = RateLimiter(per_minute=10)
     admin_limit = RateLimiter(per_minute=20)
+    whoami_limit = RateLimiter(per_minute=20)
+
+    def visitor_ip(conn: HTTPConnection) -> str:
+        """The visitor's address, honouring TRUSTED_PROXY_HOPS (see config.py)."""
+        return client_ip(conn.client.host if conn.client else None,
+                         conn.headers.get("x-forwarded-for"), settings.trusted_proxy_hops)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -70,7 +84,7 @@ def create_app(
 
     # ------------------------------------------------------------------ plain HTTP
 
-    @app.get("/health")
+    @app.api_route("/health", methods=["GET", "HEAD"])  # HEAD too: some uptime monitors use it
     async def health() -> dict:
         return {
             "status": "ok", "version": __version__, "active_calls": limiter.active,
@@ -99,7 +113,7 @@ def create_app(
     @app.get("/api/token")
     async def token(request: Request) -> JSONResponse:
         """Short-lived browser softphone token from a dedicated API key (not the main Auth Token)."""
-        ip = request.client.host if request.client else "unknown"
+        ip = visitor_ip(request)
         if not token_limit.allow(ip):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         s = settings
@@ -116,6 +130,21 @@ def create_app(
         jwt = at.to_jwt()
         return JSONResponse({"token": jwt.decode() if isinstance(jwt, bytes) else jwt, "ttl": 300})
 
+    @app.get("/api/whoami")
+    async def whoami(request: Request) -> JSONResponse:
+        """Shows the caller their own address as the server sees it. Used once after deploying behind a proxy
+        to choose TRUSTED_PROXY_HOPS (README, "Per-visitor limits"). Returns nothing about anyone else."""
+        ip = visitor_ip(request)
+        if not whoami_limit.allow(ip):
+            return JSONResponse({"error": "rate_limited"}, status_code=429)
+        return JSONResponse({
+            "client_ip": ip,
+            "per_visitor_limit_applies": ip_bucket(ip) is not None,
+            "socket_ip": request.client.host if request.client else None,
+            "x_forwarded_for": request.headers.get("x-forwarded-for"),
+            "trusted_proxy_hops": settings.trusted_proxy_hops,
+        })
+
     # ------------------------------------------------------------------ fault injection (demo)
 
     @app.post("/api/fault")
@@ -123,7 +152,7 @@ def create_app(
         """Make an LLM tier fail on purpose. Disabled unless FAULT_ADMIN_TOKEN is set. Affects all calls."""
         if not settings.fault_admin_token:
             return JSONResponse({"error": "disabled"}, status_code=404)
-        ip = request.client.host if request.client else "unknown"
+        ip = visitor_ip(request)
         if not admin_limit.allow(ip):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         given = request.headers.get("X-Admin-Token", "")
@@ -150,15 +179,19 @@ def create_app(
             sig = request.headers.get("X-Twilio-Signature", "")
             if not settings.twilio_auth_token or not RequestValidator(settings.twilio_auth_token).validate(url, form, sig):
                 return Response("invalid signature", status_code=403)
-        reason = await limiter.check_pstn()
+        from_number = form.get("From")
+        reason = await limiter.check_pstn(from_number if isinstance(from_number, str) else None)
         if reason:
             bus.publish("call_rejected", reason=reason, from_masked=mask_number(form.get("From")))
             msg = {
                 "simulator_mode": "This demo line is paused. Please use the web simulator. Goodbye.",
                 "busy": "The demo line is busy. Please try again shortly. Goodbye.",
                 "daily_cap": "The demo line has reached its daily limit. Please use the web simulator. Goodbye.",
+                "number_cap": "This number has reached its daily limit on the demo line. "
+                              "Please try again tomorrow or use the web simulator. Goodbye.",
             }[reason]
             return Response(reject_twiml(msg), media_type="application/xml")
+        limiter.record_pstn(from_number if isinstance(from_number, str) else None)
         call_sid = form.get("CallSid", "")
         tok = sign_ws_token(settings.ws_signing_secret, call_sid)
         return Response(conversation_relay_twiml(settings, GREETING_TEXT, tok), media_type="application/xml")
@@ -215,7 +248,17 @@ def create_app(
     async def ws_sim(ws: WebSocket) -> None:
         """Console simulator: same protocol as Twilio, no telephony cost."""
         await ws.accept()
-        if not limiter.try_acquire():
+        bucket = ip_bucket(visitor_ip(ws))
+        reason = await limiter.check_sim()
+        if reason is None and limiter.sim_visitor_blocked(bucket):
+            reason = "ip_cap"
+        if reason is None and not limiter.try_acquire():
+            reason = "busy"
+        if reason is None:
+            limiter.sim_visitor_record(bucket)
+        else:
+            bus.publish("call_rejected", reason=reason, from_masked="web-sim")
+            await ws.send_text(json.dumps({"type": "limit", "reason": reason, "message": SIM_LIMIT_MESSAGES[reason]}))
             await ws.close(code=1013)
             return
         session = RelaySession(

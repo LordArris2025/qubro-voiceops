@@ -79,9 +79,41 @@ def test_concurrency_cap():
         with c.websocket_connect("/ws/sim") as a:
             a.send_text(json.dumps({"type": "setup", "callSid": "S1"}))
             a.receive_json()
-            with pytest.raises(WebSocketDisconnect):
-                with c.websocket_connect("/ws/sim") as b:
+            with c.websocket_connect("/ws/sim") as b:
+                msg = b.receive_json()  # the console is told why, then the socket closes
+                assert msg["type"] == "limit" and msg["reason"] == "busy"
+                with pytest.raises(WebSocketDisconnect):
                     b.receive_text()
+
+
+def test_sim_daily_cap_blocks_after_the_limit_and_tells_the_console():
+    with client(sim_daily_cap=1) as c:
+        with c.websocket_connect("/ws/sim") as a:
+            a.send_text(json.dumps({"type": "setup", "callSid": "S1"}))
+            a.receive_json()
+        with c.websocket_connect("/ws/sim") as b:
+            msg = b.receive_json()
+            assert msg["type"] == "limit" and msg["reason"] == "daily_cap" and "00:00 UTC" in msg["message"]
+            with pytest.raises(WebSocketDisconnect):
+                b.receive_text()
+
+
+def test_sim_daily_cap_zero_turns_the_simulator_off():
+    with client(sim_daily_cap=0) as c, c.websocket_connect("/ws/sim") as ws:
+        assert ws.receive_json()["reason"] == "daily_cap"
+
+
+def test_sim_calls_do_not_use_up_the_phone_cap():
+    with client(daily_call_cap=1, sim_daily_cap=5) as c:
+        with c.websocket_connect("/ws/sim") as a:
+            a.send_text(json.dumps({"type": "setup", "callSid": "S1"}))
+            a.receive_json()
+        assert "ConversationRelay" in c.post("/twiml", data={"CallSid": "CA1"}).text
+
+
+def test_health_answers_head_for_uptime_monitors():
+    with client() as c:
+        assert c.head("/health").status_code == 200
 
 
 def test_fault_endpoint_disabled_by_default():
