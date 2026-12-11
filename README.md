@@ -1,16 +1,60 @@
 # Qubro VoiceOps
 
-A real-time voice AI agent for incident intake. A field IT technician with busy hands phones a number and reports a system fault in plain speech. The agent extracts the issue type, site and priority, reads them back, files a ticket **only after a spoken "yes"**, then gives a reference code and the first runbook step and raises a demo alert for the on-call engineer. Built for the Twilio Voice AI Hackathon, Track 1 (The Voice AI Agent).
+**A phone number that a voice AI agent answers.** A field IT technician with busy hands calls, reports a system fault in plain speech, and the agent extracts the issue type, site and priority, reads them back, and files a ticket **only after a spoken "yes"**. It then gives a reference code and the first runbook step, and records a demo alert for the on-call engineer. Built for the Twilio Voice AI Hackathon, **Track 1: The Voice AI Agent**.
 
-> **Demo system.** All sites, runbooks and on-call engineers are synthetic. The agent says so at the start of every call. It is not a real emergency line, and the on-call alert is only recorded on the console: no message is sent.
+> **Demo system.** All sites, runbooks and on-call engineers are synthetic, and the agent says so at the start of every call. It is not a real emergency line. The on-call alert is only recorded on the console: no message is sent.
 
-Version: v8 (whole-number versions: v1, v2, v3, ...). See [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
+**Call:** +1 425 699 3672 (US number) · **Console and web simulator:** https://qubro-voiceops.onrender.com · **For judges:** [JUDGES.md](JUDGES.md) · **Demo video:** not recorded yet
 
-## Status (v8)
+Version v11 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
 
-What exists and is tested locally against simulators: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, daily limits for the phone line and the web simulator (all visitors together, and per visitor), benchmark harness (101 tests on Python 3.11).
+## Try it (about 1 minute)
 
-**Measured, Meta Model API from a Mac, 20 benchmark prompts, one run each (9 Dec 2026):** v4: first useful output median 3048 ms, p95 4049 ms, valid and correct tool call 72 percent. v5: median 2627 ms, p95 3864 ms, tool call 100 percent, on prompts written by the project itself. Latency targets (700 and 1500 ms) are not met. **Not yet tested against live services:** a real Twilio call, a Render deployment, the Gemini endpoint, a real local model, real SMS, the Twilio `Balance.json` check, and whether the `end` message cuts off the last spoken sentence. Other latency figures below are design targets.
+1. Open the console https://qubro-voiceops.onrender.com and wait for it to load. The free host sleeps when idle, so the first load can take up to a minute.
+2. **Phone:** call +1 425 699 3672 and say *"Switch down in Data Hall 2, priority one."* When asked "Is that correct?" say *"Yes."*, then *"Goodbye."* Your carrier's international rate applies if you are outside the US.
+   **Or web simulator:** press **Start simulator call** on the console and type those sentences. No telephony, no call charge.
+3. Watch the console: live transcript, the three details filling in, the ticket, and which provider answered each turn.
+
+Usage limits (calls per day, call length) are listed in [JUDGES.md](JUDGES.md#limits-and-what-you-see-when-one-is-reached).
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [JUDGES.md](JUDGES.md) | One page: how to try it, the rules and criteria with evidence, limits, what is real and what is simulated, numbers measured, what is not |
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | What to say, a real call transcript, the console, troubleshooting |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, call flow, state machine, model chain and failover, guard rails, failure modes, known limitations (with diagrams) |
+| [docs/API.md](docs/API.md) | HTTP endpoints, WebSocket protocol, console events |
+| [PRIVACY.md](PRIVACY.md) | What data is handled, what is kept, who can see it |
+| [THIRD_PARTY.md](THIRD_PARTY.md) | Dependencies, licences and services |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
+
+## The problem
+
+Someone fixing a system cannot type, but a spoken report depends on a person listening, noting and re-typing it, so tickets are late, incomplete and unconfirmed. A phone menu is too rigid, and a chatty bot that does nothing in a real system is no help. Qubro VoiceOps turns one spoken report into a confirmed, structured ticket with a reference code, and keeps the agent deliberately narrow: it can only file one kind of ticket, and only after the caller says yes.
+
+## What it uses
+
+- **Twilio Voice and Conversation Relay:** Twilio does speech-to-text and text-to-speech; the server exchanges text over a WebSocket.
+- **FastAPI, asyncio, SQLite:** one small service.
+- **Keyword rules first, language model second:** clear reports are read by rules in milliseconds; unclear ones go to Meta's Muse Spark model, with a no-model fallback so a call never dead-ends.
+- **Render** for hosting.
+
+Architecture, flow diagrams and failure modes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+---
+
+# Detailed notes for the owner and reviewers
+
+## Status (v11)
+
+What exists: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, daily limits for the phone line and the web simulator (all visitors together, and per visitor), a benchmark harness, and 107 automated tests (Python 3.11).
+
+**Tested live on 11 December 2026:** the service runs on Render (Free plan, Oregon) with a Twilio US number. Five real phone calls were made from one mobile number; four reached a ticket. The Twilio signature check, the per-call WebSocket token, the Meta model tier (including one failover on timeout) and the web simulator all worked against the live services.
+
+**Measured, Meta Model API from a Mac, 20 benchmark prompts, one run each (9 Dec 2026):** v4: first useful output median 3048 ms, p95 4049 ms, valid and correct tool call 72 percent. v5: median 2627 ms, p95 3864 ms, tool call 100 percent, on prompts written by the project itself. Latency targets (700 and 1500 ms) are not met. Live, six successful Meta turns took 1.45 to 4.16 s to first output (median about 3.0 s). The rules path answers in milliseconds, server-side.
+
+**Not yet tested or measured:** end-to-end delay as heard on the phone, whether the `end` message cuts off the last spoken sentence, the Gemini endpoint, a real local model, real SMS, the Twilio `Balance.json` check, the `/api/whoami` proxy check, several simultaneous callers. Other latency figures below are design targets.
 
 ### What the agent understands
 
@@ -90,11 +134,11 @@ Notes:
   2. With `TRUSTED_PROXY_HOPS=0` (default), `client_ip` is the proxy's address and `per_visitor_limit_applies` is probably `false`. Set `TRUSTED_PROXY_HOPS` to 1, restart, and open the page again: `client_ip` should now be your real public address. Check it against a "what is my IP" site, and open the page from a phone on mobile data to see a different address.
   3. If `x_forwarded_for` lists more than one address and `client_ip` is still not yours, try 2. Do not guess: confirm with your own address each time.
   4. Only then set `SIM_PER_IP_DAILY_CAP=5` (in `render.yaml` it starts at `0`, off, until this check is done).
-  This has **not** been verified on a live Render service yet.
+  This has **not** been done on the live service yet (the per-visitor simulator limit is therefore off there).
 
 ## Deploy on Render
 
-Not yet tested on a live Render service. The file [`render.yaml`](render.yaml) describes the service and contains no secrets.
+Deployed on Render (Free plan) on 11 December 2026 from this Blueprint; `/health` and real calls work. The file [`render.yaml`](render.yaml) describes the service and contains no secrets. Values marked `sync: false` in a Blueprint were not created as rows when left blank at creation: add them under the service's **Environment** tab.
 
 1. In Render, create a **Blueprint** from this GitHub repository. Render reads `render.yaml`.
 2. When Render asks for values, type them there (never in the repository): `META_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, and `PUBLIC_BASE_URL`. Render asks only when the Blueprint is first created; to change a value later, use the service's **Environment** tab. `WS_SIGNING_SECRET` is generated by Render.
@@ -103,7 +147,7 @@ Not yet tested on a live Render service. The file [`render.yaml`](render.yaml) d
 5. Do the `/api/whoami` check in "Per-visitor limits" above, then switch the per-visitor limit on.
 6. In Twilio, set the number's voice webhook (HTTP POST) to `https://<your-service>/twiml`.
 
-`render.yaml` pins `PYTHON_VERSION` to the version the tests run on. Render's own default is newer and has not been tested with this project. **[VERIFY]** the first build log shows that version.
+`render.yaml` pins `PYTHON_VERSION` to the version the tests run on (3.11.9). Render's own default is newer and has not been tested with this project.
 
 ### Hosting
 
@@ -168,7 +212,7 @@ Run it on the real VPS spec. Gates (design targets): first useful output median 
 2. Host this app behind HTTPS/WSS and set `PUBLIC_BASE_URL` to that public URL.
 3. Point the number's voice webhook (HTTP POST) at `https://<host>/twiml`.
 4. Fill `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and a random `WS_SIGNING_SECRET`. Keep `VALIDATE_TWILIO_SIGNATURE=true`.
-5. For the browser softphone (Week 2): create a TwiML App pointing at `/twiml`, plus a dedicated API Key; set `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`, `TWILIO_TWIML_APP_SID`. `/api/token` issues 5-minute tokens.
+5. Optional browser softphone (not enabled on the live service; see "Known gaps"): create a TwiML App pointing at `/twiml`, plus a dedicated API Key; set `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`, `TWILIO_TWIML_APP_SID`. `/api/token` issues 5-minute tokens.
 
 Voice settings (`CR_LANGUAGE`, `CR_TRANSCRIPTION_PROVIDER`, `CR_TTS_PROVIDER`, `CR_VOICE`) map to the `<ConversationRelay>` attributes. The agent is English only.
 
@@ -190,9 +234,10 @@ A fault affects **every** call on the server, including other people's, and expi
 
 ## Known gaps and things to verify
 
-- Live call not yet tested: the `end` message may cut off Twilio's TTS. `END_DELAY_PER_CHAR_S` (a guess) delays `end`; tune it on a real call.
+- Live calls work, but it is not yet confirmed whether the `end` message cuts off the last spoken sentence. `END_DELAY_PER_CHAR_S` (a guess) delays `end`; tune it on a real call.
 - SMS sending and the balance check (`Balance.json`) are written from the Twilio REST docs but untested against a live account.
-- Malay (ms-MY) is not listed for Twilio STT/TTS; English only until tested.
+- Malay (ms-MY) is not listed for Twilio STT/TTS in the documentation checked; English only until tested.
+- The speech recogniser sometimes mishears words ("core" heard as "cross" or "call" on live calls) even though the TwiML sends a list of expected terms as `hints`; whether the chosen provider honours them has not been checked.
 - Agent Connect was not adopted: this project stays on Conversation Relay for full control of barge-in, failover and telemetry.
 - `FAULT_INJECT=local:timeout` forces a failure from start-up, for development; leave it empty on the public server.
 - Keyword rules (deterministic mode) cover common phrasings only. The spoken read-back is the safety net.

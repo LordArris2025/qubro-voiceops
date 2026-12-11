@@ -2,6 +2,14 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v11 - 2026-12-11
+
+Documentation only; no code changes (the running behaviour is the same as v10).
+
+- New judge-facing documentation set: `JUDGES.md` (how to try it, rules and criteria with evidence, limits, real versus simulated, numbers measured and not measured), `PRIVACY.md` (written from the code, including that the console is public), `THIRD_PARTY.md` (licences read from package metadata), `docs/ARCHITECTURE.md` (with Mermaid diagrams), `docs/USER_GUIDE.md` (with a real call transcript), `docs/API.md`.
+- README: new short top for readers (call number, console address, try it, documentation table); the previous README is kept below as "Detailed notes", with its status updated to what was tested live on 11 December 2026 (five real calls, Render deployment).
+- Every statement of a number says what it is and what it is not (for example, the console's per-turn time is server-side, not end-to-end).
+
 ## v10 - 2026-12-11
 
 Found on a v9 phone call: the recogniser heard "Hello?" as "Fine.", so the greeting-word rule did not catch it and the turn went to Meta.
