@@ -2,6 +2,17 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v9 - 2026-12-11
+
+Found on the first real phone calls (11 Dec): a 5 s silence, a repeated confirmation and a missing space.
+
+- A short scrap of speech with no details ("Down.") while the agent waits for yes or no no longer goes to the model. The agent stays in CONFIRMING and says "please say yes if that is correct, or no to change it." Before, the scrap cost a model call (4158 ms in the call) and the agent asked for confirmation a second time. Longer corrections still go on to collecting.
+- "Hello?" (or "uh", "hi") while collecting is answered at once with "I am here." and the next question, without a model call. In the v8 call this turn waited the full 5 s for Meta, then failed over.
+- A space is now kept between model text and the read-back (was "P1.I have").
+- `LLM_FIRST_TOKEN_TIMEOUT_S` default 5 to 3.5. This is a trade-off, not a measured optimum: in the v5 benchmark p95 was 3.9 s, so some Meta replies will now fail over to the deterministic tier. Raise it on the host if failovers are too frequent. Render keeps its own copy of the value: change it in the service Environment tab too.
+- Not changed: speech recogniser mishearing ("core" as "cross" or "call"). Whether Conversation Relay accepts word hints is [VERIFY] and has not been checked.
+- 105 tests pass (4 new: scrap while confirming, longer correction still collected, "Hello?" without model, space before read-back).
+
 ## v8 - 2026-12-10
 
 - Fairer limits. The all-visitors simulator limit `SIM_DAILY_CAP` (default 30) is now a backstop of 100, and each visitor also has `SIM_PER_IP_DAILY_CAP` (default 5 per UTC day). One visitor using their allowance no longer blocks everyone else.

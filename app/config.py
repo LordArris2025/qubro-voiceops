@@ -77,7 +77,7 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.8-flash"
     gemini_reasoning_effort: str = "low"  # 3.8 Flash accepts low, medium, high
     gemini_max_tokens: int = 1024  # thinking tokens count against this limit
-    llm_first_token_timeout_s: float = 5.0  # half of the measured Meta requests took over 2.5 s
+    llm_first_token_timeout_s: float = 3.5  # v5 benchmark: p95 3.9 s, half over 2.5 s; v8 phone call waited the full 5 s once
     llm_request_timeout_s: float = 20.0
     breaker_failures: int = Field(3, ge=1)
     breaker_cooldown_s: float = 60.0

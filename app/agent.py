@@ -347,6 +347,11 @@ class Agent:
     async def _collect(self, text: str) -> AsyncIterator[Speak | EndCall]:
         if self.state == State.GREETING:
             self._set_state(State.COLLECTING)
+        if nlu.is_greeting_only(text) and self.slots.missing():
+            # "Hello?" carries no details: answer at once instead of waiting for a model (v8 call: 5 s of silence).
+            self._provider = "rules"
+            yield self._speak("I am here. " + _QUESTIONS[self.slots.missing()[0]], last=True)
+            return
         ctx = {"user_text": text, "slots": asdict(self.slots), "missing": self.slots.missing()}
         streamed = False
         applied = False
@@ -381,7 +386,7 @@ class Agent:
             yield self._speak("", last=True)  # flush the token stream
         if self.slots.complete:
             self._set_state(State.CONFIRMING)
-            yield self._speak(self._readback(), last=True)
+            yield self._speak((" " if streamed else "") + self._readback(), last=True)  # keep a space after model text
         elif not streamed:
             yield self._speak(self._next_question(applied), last=True)
 
@@ -392,6 +397,11 @@ class Agent:
         if intent == "yes" and self.slots.complete:
             async for ev in self._execute():
                 yield ev
+            return
+        if intent == "other" and self.slots.complete and nlu.is_fragment(text):
+            # A short scrap with no details ("Down.") is usually the speech recogniser splitting one sentence.
+            # Stay in CONFIRMING and ask again without a model call, so the caller is not left in silence.
+            yield self._speak("Sorry, please say yes if that is correct, or no to change it.", last=True)
             return
         self._set_state(State.COLLECTING)
         if intent == "no" and not nlu.extract_slots(text):

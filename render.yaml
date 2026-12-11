@@ -19,7 +19,7 @@ services:
       - key: LLM_CHAIN
         value: meta,deterministic
       - key: LLM_FIRST_TOKEN_TIMEOUT_S
-        value: "5"
+        value: "3.5"
       - key: VALIDATE_TWILIO_SIGNATURE
         value: "true"
       # Cost and abuse limits (values are documented in README, "Limits")

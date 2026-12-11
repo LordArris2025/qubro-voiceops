@@ -315,3 +315,51 @@ async def test_rules_first_is_off_while_a_fault_is_injected(new_call):
     await sim.say("the network is down at data hall two, priority one")
     await sim.wait_utterance("Is that correct")
     assert injector.calls["meta"] == 1
+
+
+async def test_fragment_while_confirming_does_not_call_model_or_repeat_readback(env, new_call):
+    _, db, _ = env
+    provider = ScriptedProvider("local")
+    sim = new_call(chain=make_chain(make_settings(), [provider])[0])
+    await report_and_confirm(sim, db)
+    calls_before = provider.calls
+    await sim.say("Down.")
+    await sim.wait_utterance("please say yes")
+    assert provider.calls == calls_before  # no model call for a scrap
+    assert sum("Is that correct" in u for u in sim.utterances) == 1  # read-back not repeated
+    await sim.say("Yes.")
+    await sim.wait_utterance("reference code")
+    assert await db.count_tickets() == 1
+
+
+async def test_long_correction_while_confirming_still_goes_to_collecting(env, new_call):
+    _, db, _ = env
+    sim = new_call()
+    await report_and_confirm(sim, db)
+    await sim.say("actually it is the power in Block A priority two")
+    await sim.wait_utterance("Is that correct", timeout=3)
+    await sim.wait_for(lambda s: any("power" in u.lower() and "Block A" in u for u in s.utterances))
+    assert await db.count_tickets() == 0
+
+
+async def test_hello_while_collecting_is_answered_without_model(env, new_call):
+    provider = ScriptedProvider("local")
+    sim = new_call(chain=make_chain(make_settings(), [provider])[0])
+    await sim.setup()
+    await sim.say("Hello?")
+    await sim.wait_utterance("I am here")
+    assert provider.calls == 0
+    assert "What kind of issue" in sim.utterances[-1]
+
+
+async def test_space_between_model_text_and_readback(env, new_call):
+    _, db, _ = env
+    def script(ctx, messages):
+        from app.llm_base import Token, ToolCall
+        return [Token("Got it."), ToolCall("record_details", {"incident_type": "network_outage", "zone": "data_hall_2", "severity": "p1"})]
+    sim = new_call(chain=make_chain(make_settings(), [ScriptedProvider("local", script)])[0])
+    await sim.setup()
+    await sim.say("something is wrong")
+    await sim.wait_utterance("Is that correct")
+    turns = [t for t in await db.list_turns(1) if t["role"] == "assistant"]
+    assert "Got it. I have" in turns[-1]["text"]  # the stored and console text keeps the space

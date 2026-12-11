@@ -176,6 +176,21 @@ def classify_confirmation(text: str) -> str:
     return "other"
 
 
+_GREETING_WORDS = {"hello", "hallo", "hullo", "hi", "hey", "um", "uh", "er", "hm", "hmm"}
+
+
+def is_greeting_only(text: str) -> bool:
+    """True for "Hello?" or "uh" alone: nothing to extract and no reason to wait for a model."""
+    words = _words(text)
+    return bool(words) and all(w in _GREETING_WORDS for w in words)
+
+
+def is_fragment(text: str) -> bool:
+    """A scrap of speech (one to three words) that names no issue type, site or priority."""
+    words = _words(text)
+    return 0 < len(words) <= 3 and not extract_slots(text)
+
+
 def wants_operator(text: str) -> bool:
     """An explicit request for a person. "Operator workstation" or "human error" are fault reports."""
     low = " ".join(_words(text))
