@@ -2,6 +2,10 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v12 - 2026-12-11
+
+- Logo: a voice waveform followed by a check mark, drawn from basic shapes (`docs/logo.svg`). It is inlined in the console header and used as the browser tab icon (a data address inside the page, so the console still makes no outside requests), and shown at the top of the README. A test checks that the console page carries it.
+
 ## v11 - 2026-12-11
 
 Documentation only; no code changes (the running behaviour is the same as v10).

@@ -24,4 +24,4 @@ Development only: pytest and pytest-asyncio (see `requirements-dev.txt`), and gi
 | Meta Model API (Muse Spark) | Language model for unclear reports | Meta's terms. The `-contributor` variant is not used |
 | Render | Hosting | Render's terms |
 
-No model weights, images, audio or fonts are included in this repository. The console uses no external assets.
+No model weights, audio or fonts are included in this repository. The logo (`docs/logo.svg`, also inlined in the console) was drawn for this project from basic shapes and is covered by the same licence as the code. The console uses no external assets.

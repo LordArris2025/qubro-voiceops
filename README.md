@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" alt="Qubro VoiceOps logo: a voice waveform followed by a check mark" width="88" align="right">
+
 # Qubro VoiceOps
 
 **A phone number that a voice AI agent answers.** A field IT technician with busy hands calls, reports a system fault in plain speech, and the agent extracts the issue type, site and priority, reads them back, and files a ticket **only after a spoken "yes"**. It then gives a reference code and the first runbook step, and records a demo alert for the on-call engineer. Built for the Twilio Voice AI Hackathon, **Track 1: The Voice AI Agent**.

@@ -22,7 +22,9 @@ def test_health_and_console():
     with client() as c:
         h = c.get("/health").json()
         assert h["status"] == "ok" and h["chain"] == {"deterministic": "always-on"}
-        assert "Qubro VoiceOps" in c.get("/").text
+        page = c.get("/").text
+        assert "Qubro VoiceOps" in page
+        assert "<svg" in page and 'rel="icon"' in page  # logo and favicon are inline: no outside requests
 
 
 def test_twiml_rejects_bad_signature():
