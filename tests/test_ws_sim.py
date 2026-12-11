@@ -68,7 +68,7 @@ async def test_mid_sentence_barge_in_cancels_stream_and_truncates_history(env):
     sess = RelaySession(send=None, settings=settings, db=db, chain=chain, bus=bus, channel="pstn")  # type: ignore[arg-type]
     sim = Sim(sess)
     await sim.setup()
-    await sim.say("hello there")
+    await sim.say("hello there I have a problem here")
     await sim.wait_for(lambda s: any(m.get("token") == "which " for m in s.out))
     await sim.interrupt("Sure, which")
     await asyncio.sleep(0.1)
@@ -363,3 +363,24 @@ async def test_space_between_model_text_and_readback(env, new_call):
     await sim.wait_utterance("Is that correct")
     turns = [t for t in await db.list_turns(1) if t["role"] == "assistant"]
     assert "Got it. I have" in turns[-1]["text"]  # the stored and console text keeps the space
+
+
+async def test_one_or_two_word_scrap_while_collecting_is_asked_again_without_model(env, new_call):
+    provider = ScriptedProvider("local")
+    sim = new_call(chain=make_chain(make_settings(), [provider])[0])
+    await sim.setup()
+    await sim.say("Fine.")  # how the recogniser may hear "Hello?"
+    await sim.wait_utterance("didn't catch that")
+    assert provider.calls == 0
+    assert "What kind of issue" in sim.utterances[-1]
+    await sim.say("Switch down in Data Hall 2")  # real content still works
+    await sim.wait_utterance("What priority")
+
+
+async def test_three_word_sentence_without_details_still_reaches_the_model(env, new_call):
+    provider = ScriptedProvider("local")
+    sim = new_call(chain=make_chain(make_settings(), [provider])[0])
+    await sim.setup()
+    await sim.say("something is wrong")
+    await sim.wait_utterance("which site")
+    assert provider.calls == 1

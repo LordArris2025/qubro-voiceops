@@ -347,10 +347,12 @@ class Agent:
     async def _collect(self, text: str) -> AsyncIterator[Speak | EndCall]:
         if self.state == State.GREETING:
             self._set_state(State.COLLECTING)
-        if nlu.is_greeting_only(text) and self.slots.missing():
-            # "Hello?" carries no details: answer at once instead of waiting for a model (v8 call: 5 s of silence).
+        if self.slots.missing() and (nlu.is_greeting_only(text) or nlu.is_fragment(text, max_words=2)):
+            # One or two words with no details ("Hello?", or "Fine." as the recogniser heard it) cannot be a report:
+            # ask again at once instead of waiting 2 to 5 s for a model.
             self._provider = "rules"
-            yield self._speak("I am here. " + _QUESTIONS[self.slots.missing()[0]], last=True)
+            lead = "I am here. " if nlu.is_greeting_only(text) else "Sorry, I didn't catch that. "
+            yield self._speak(lead + _QUESTIONS[self.slots.missing()[0]], last=True)
             return
         ctx = {"user_text": text, "slots": asdict(self.slots), "missing": self.slots.missing()}
         streamed = False

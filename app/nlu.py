@@ -185,10 +185,10 @@ def is_greeting_only(text: str) -> bool:
     return bool(words) and all(w in _GREETING_WORDS for w in words)
 
 
-def is_fragment(text: str) -> bool:
-    """A scrap of speech (one to three words) that names no issue type, site or priority."""
+def is_fragment(text: str, max_words: int = 3) -> bool:
+    """A scrap of speech (one to `max_words` words) that names no issue type, site or priority."""
     words = _words(text)
-    return 0 < len(words) <= 3 and not extract_slots(text)
+    return 0 < len(words) <= max_words and not extract_slots(text)
 
 
 def wants_operator(text: str) -> bool:

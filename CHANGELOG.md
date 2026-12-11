@@ -2,6 +2,14 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v10 - 2026-12-11
+
+Found on a v9 phone call: the recogniser heard "Hello?" as "Fine.", so the greeting-word rule did not catch it and the turn went to Meta.
+
+- While collecting details, any one or two words that name no issue type, site or priority ("Fine.", "Okay") are answered at once with "Sorry, I didn't catch that." and the next question, without a model call. "Hello", "hi", "hey" and "uh" still get "I am here." Sentences of three words or more still go to the model. Short real answers ("P1", "Block A", "power") are unaffected because the keyword rules find their details first.
+- Known gap, not changed: "goodbye" before any details also counts as a scrap here, and gets the same "didn't catch that" as in v8.
+- 107 tests pass (2 new; one old test now uses a longer sentence so that it still reaches the model).
+
 ## v9 - 2026-12-11
 
 Found on the first real phone calls (11 Dec): a 5 s silence, a repeated confirmation and a missing space.
