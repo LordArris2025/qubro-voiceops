@@ -216,7 +216,7 @@ Run it on the real VPS spec. Gates (design targets): first useful output median 
 4. Fill `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and a random `WS_SIGNING_SECRET`. Keep `VALIDATE_TWILIO_SIGNATURE=true`.
 5. Optional browser softphone (not enabled on the live service; see "Known gaps"): create a TwiML App pointing at `/twiml`, plus a dedicated API Key; set `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`, `TWILIO_TWIML_APP_SID`. `/api/token` issues 5-minute tokens.
 
-Voice settings (`CR_LANGUAGE`, `CR_TRANSCRIPTION_PROVIDER`, `CR_TTS_PROVIDER`, `CR_VOICE`) map to the `<ConversationRelay>` attributes. The agent is English only.
+Voice settings (`CR_LANGUAGE`, `CR_TRANSCRIPTION_PROVIDER`, `CR_TTS_PROVIDER`, `CR_VOICE`) map to the `<ConversationRelay>` attributes. Since v13 the speech recognition can be tuned the same way (`CR_SPEECH_MODEL`, `CR_ECHO_PROMPT_FILTERING`, `CR_INTERRUPT_SENSITIVITY`, `CR_IGNORE_BACKCHANNEL`, `CR_SPEECH_TIMEOUT`; see `.env.example`); `CR_SPEECH_MODEL` defaults to `flux` and is untested on a real call. The agent is English only.
 
 ## Security and cost guardrails
 

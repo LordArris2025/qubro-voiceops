@@ -2,6 +2,14 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v13 - 2026-12-12
+
+Found on real phone calls from Malaysia to the US number (12 Dec): the speech recogniser mis-heard domain words ("switch" as "fish", "Data Hall" as "Tahoe"), and the agent was cut off repeatedly (many barge-in events). The cause is not yet known (line quality, accent, speaker echo, or the recogniser model). This version only makes the recogniser settings configurable and switches the model; it has not been tested on a real call yet.
+
+- New settings, each sent to Conversation Relay only when set: `CR_SPEECH_MODEL` (now `flux`, Deepgram Flux; empty = provider default `nova-3-general`), `CR_ECHO_PROMPT_FILTERING`, `CR_INTERRUPT_SENSITIVITY`, `CR_IGNORE_BACKCHANNEL`, `CR_SPEECH_TIMEOUT`. Defaults other than the model keep the old behaviour. Roll back the model by setting `CR_SPEECH_MODEL` to an empty value in the Render environment.
+- Whether `flux` works with this account, language and hints, and whether it improves accuracy, are not verified; compare with the same sentences before and after.
+- Tests: the TwiML tests now cover the new attributes.
+
 ## v12 - 2026-12-11
 
 - Logo: a voice waveform followed by a check mark, drawn from basic shapes (`docs/logo.svg`). It is inlined in the console header and used as the browser tab icon (a data address inside the page, so the console still makes no outside requests), and shown at the top of the README. A test checks that the console page carries it.

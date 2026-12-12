@@ -26,6 +26,17 @@ def conversation_relay_twiml(settings: Settings, greeting: str, ws_token: str) -
     }
     if settings.cr_voice:
         attrs["voice"] = settings.cr_voice
+    # Optional speech recognition settings; each is sent only when set (see .env.example).
+    if settings.cr_speech_model:
+        attrs["speechModel"] = settings.cr_speech_model
+    if settings.cr_echo_prompt_filtering:
+        attrs["echoPromptFiltering"] = "true"
+    if settings.cr_interrupt_sensitivity:
+        attrs["interruptSensitivity"] = settings.cr_interrupt_sensitivity
+    if settings.cr_ignore_backchannel:
+        attrs["ignoreBackchannel"] = "true"
+    if settings.cr_speech_timeout:
+        attrs["speechTimeout"] = settings.cr_speech_timeout
     rendered = " ".join(f"{k}={quoteattr(v)}" for k, v in attrs.items())
     return (
         '<?xml version="1.0" encoding="UTF-8"?>'

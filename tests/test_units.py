@@ -133,6 +133,25 @@ def test_twiml_is_escaped_and_uses_wss():
     assert "<Say>" in reject_twiml("a & b") and "a &amp; b" in reject_twiml("a & b")
 
 
+def test_twiml_speech_settings_are_optional():
+    base = make_settings(public_base_url="https://voice.example.com")
+    xml = conversation_relay_twiml(base, "Hi", "1.a")
+    assert 'speechModel="flux"' in xml  # v13 default
+    for name in ("echoPromptFiltering", "interruptSensitivity", "ignoreBackchannel", "speechTimeout"):
+        assert name not in xml  # not sent unless set
+    off = conversation_relay_twiml(make_settings(public_base_url="https://voice.example.com", cr_speech_model=""), "Hi", "1.a")
+    assert "speechModel" not in off
+    on = conversation_relay_twiml(
+        make_settings(
+            public_base_url="https://voice.example.com", cr_echo_prompt_filtering=True,
+            cr_interrupt_sensitivity="low", cr_ignore_backchannel=True, cr_speech_timeout="1500",
+        ),
+        "Hi", "1.a",
+    )
+    assert 'echoPromptFiltering="true"' in on and 'interruptSensitivity="low"' in on
+    assert 'ignoreBackchannel="true"' in on and 'speechTimeout="1500"' in on
+
+
 def test_fault_rules_parsing():
     s = make_settings(fault_inject="local:timeout, gemini:slow:2")
     assert s.fault_rules == {"local": "timeout", "gemini": "slow:2"}
