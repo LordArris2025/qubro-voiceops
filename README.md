@@ -8,7 +8,7 @@
 
 **Call:** +1 425 699 3672 (US number) · **Console and web simulator:** https://qubro-voiceops.onrender.com · **For judges:** [JUDGES.md](JUDGES.md) · **Demo video:** not recorded yet
 
-Version v11 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
+Version v14 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
 
 ## Try it (about 1 minute)
 
@@ -48,11 +48,11 @@ Architecture, flow diagrams and failure modes: [docs/ARCHITECTURE.md](docs/ARCHI
 
 # Detailed notes for the owner and reviewers
 
-## Status (v11)
+## Status (v14)
 
-What exists: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, daily limits for the phone line and the web simulator (all visitors together, and per visitor), a benchmark harness, and 107 automated tests (Python 3.11).
+What exists: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, daily limits for the phone line and the web simulator (all visitors together, and per visitor), a benchmark harness, and 108 automated tests (Python 3.11).
 
-**Tested live on 11 December 2026:** the service runs on Render (Free plan, Oregon) with a Twilio US number. Five real phone calls were made from one mobile number; four reached a ticket. The Twilio signature check, the per-call WebSocket token, the Meta model tier (including one failover on timeout) and the web simulator all worked against the live services.
+**Tested live on 11 and 12 December 2026:** the service runs on Render (Free plan, Oregon) with a Twilio US number. Five real phone calls were made from one mobile number; four reached a ticket. The Twilio signature check, the per-call WebSocket token, the Meta model tier (including one failover on timeout) and the web simulator all worked against the live services.
 
 **Measured, Meta Model API from a Mac, 20 benchmark prompts, one run each (9 Dec 2026):** v4: first useful output median 3048 ms, p95 4049 ms, valid and correct tool call 72 percent. v5: median 2627 ms, p95 3864 ms, tool call 100 percent, on prompts written by the project itself. Latency targets (700 and 1500 ms) are not met. Live, six successful Meta turns took 1.45 to 4.16 s to first output (median about 3.0 s). The rules path answers in milliseconds, server-side.
 
@@ -223,7 +223,7 @@ Voice settings (`CR_LANGUAGE`, `CR_TRANSCRIPTION_PROVIDER`, `CR_TTS_PROVIDER`, `
 - `X-Twilio-Signature` is validated on `/twiml`. The WebSocket accepts a call only if its `setup` carries a short-lived HMAC token that `/twiml` signed for that `CallSid`.
 - Caller speech is untrusted input: the system prompt says so, tool arguments are schema-validated, the model can reach exactly one low-risk tool.
 - Limits: `MAX_CALL_SECONDS`, `MAX_CONCURRENT_CALLS`, `DAILY_CALL_CAP`, `PHONE_PER_NUMBER_DAILY_CAP`, `SIM_DAILY_CAP`, `SIM_PER_IP_DAILY_CAP` (see "Limits" above), plus the credit kill-switch above. Phone numbers are masked in storage and logs.
-- Outbound-call trigger and SMS are **off by default** (`OUTBOUND_ENABLED`, `SMS_ENABLED`). With SMS off, a mock receipt is recorded and shown in the console.
+- **Outbound calling is not implemented.** The `OUTBOUND_*` settings exist in the configuration but no code uses them. SMS is off by default (`SMS_ENABLED`); with SMS off, a mock receipt is recorded and shown in the console.
 - Secrets live only in environment variables, `.env` or `owner/key.json`; the last two are git-ignored and `.env.example` holds placeholders. The key file is not copied into the Docker image, so containers use `.env`. gitleaks runs as a pre-commit hook and in CI (`pre-commit install` once).
 
 ## Demonstrating a provider failure
@@ -239,7 +239,7 @@ A fault affects **every** call on the server, including other people's, and expi
 - Live calls work, but it is not yet confirmed whether the `end` message cuts off the last spoken sentence. `END_DELAY_PER_CHAR_S` (a guess) delays `end`; tune it on a real call.
 - SMS sending and the balance check (`Balance.json`) are written from the Twilio REST docs but untested against a live account.
 - Malay (ms-MY) is not listed for Twilio STT/TTS in the documentation checked; English only until tested.
-- The speech recogniser sometimes mishears words ("core" heard as "cross" or "call" on live calls) even though the TwiML sends a list of expected terms as `hints`; whether the chosen provider honours them has not been checked.
+- **Speech recognition problems seen on real calls from Malaysia (12 December 2026, small samples):** "Data Hall 2" heard as "the Tahoe 2", "P1" as "T write t 1", "switch" reported as "fish", "core" as "cross" or "call", and the agent was cut off many times by barge-in events. The cause is **not known** (line quality on a long-distance call, accent, speaker echo, or the recogniser model are all possible). v13 switched the model to Deepgram Flux; **it has not been tested on a real call yet**, and neither have the other `CR_*` settings. The same sentences will be repeated and compared one setting at a time. The TwiML sends a list of expected terms as `hints`; whether the chosen provider honours them has not been checked.
 - Agent Connect was not adopted: this project stays on Conversation Relay for full control of barge-in, failover and telemetry.
 - `FAULT_INJECT=local:timeout` forces a failure from start-up, for development; leave it empty on the public server.
 - Keyword rules (deterministic mode) cover common phrasings only. The spoken read-back is the safety net.

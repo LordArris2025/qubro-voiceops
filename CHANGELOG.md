@@ -2,11 +2,20 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v14 - 2026-12-12
+
+Documentation only. No code change; the behaviour is the same as v13 (Deepgram Flux speech model, still untested on a real call).
+
+- README and JUDGES brought up to date: version, 108 tests, the 3.5 s model time limit, and the speech recognition problems and slow Meta turns seen on real calls on 12 December (small samples, cause not known).
+- README: the line saying an outbound-call trigger is off by default is corrected: outbound calling is not implemented; only unused `OUTBOUND_*` settings exist.
+- System documentation rebuilt as v14: adds the `CR_*` speech settings and the 12 December observations.
+- Rollback of the speech model: set `CR_SPEECH_MODEL` to `nova-3-general` (documented Deepgram default). An empty value is not verified on Render.
+
 ## v13 - 2026-12-12
 
 Found on real phone calls from Malaysia to the US number (12 Dec): the speech recogniser mis-heard domain words ("switch" as "fish", "Data Hall" as "Tahoe"), and the agent was cut off repeatedly (many barge-in events). The cause is not yet known (line quality, accent, speaker echo, or the recogniser model). This version only makes the recogniser settings configurable and switches the model; it has not been tested on a real call yet.
 
-- New settings, each sent to Conversation Relay only when set: `CR_SPEECH_MODEL` (now `flux`, Deepgram Flux; empty = provider default `nova-3-general`), `CR_ECHO_PROMPT_FILTERING`, `CR_INTERRUPT_SENSITIVITY`, `CR_IGNORE_BACKCHANNEL`, `CR_SPEECH_TIMEOUT`. Defaults other than the model keep the old behaviour. Roll back the model by setting `CR_SPEECH_MODEL` to an empty value in the Render environment.
+- New settings, each sent to Conversation Relay only when set: `CR_SPEECH_MODEL` (now `flux`, Deepgram Flux; empty = provider default `nova-3-general`), `CR_ECHO_PROMPT_FILTERING`, `CR_INTERRUPT_SENSITIVITY`, `CR_IGNORE_BACKCHANNEL`, `CR_SPEECH_TIMEOUT`. Defaults other than the model keep the old behaviour. Roll back the model by setting `CR_SPEECH_MODEL` to `nova-3-general` in the Render environment (an empty value was suggested here first; whether Render accepts an empty value is not verified, see v14).
 - Whether `flux` works with this account, language and hints, and whether it improves accuracy, are not verified; compare with the same sentences before and after.
 - Tests: the TwiML tests now cover the new attributes.
 
