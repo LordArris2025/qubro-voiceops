@@ -61,6 +61,10 @@ class Failover:
     tier: str
     reason: str
     kind: str
+    # v15 diagnostics: milliseconds from the start of the tier's attempt until the failure was detected,
+    # and milliseconds spent closing the abandoned stream afterwards (None when not measured).
+    waited_ms: float | None = None
+    cleanup_ms: float | None = None
 
 
 @dataclass(frozen=True)

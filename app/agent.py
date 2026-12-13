@@ -301,7 +301,11 @@ class Agent:
             self.emit("provider", {"name": ev.name, "ttft_ms": round(ev.ttft_ms, 1)})
         elif isinstance(ev, Failover):
             self.failovers += 1
-            self.emit("failover", {"tier": ev.tier, "reason": ev.reason, "kind": ev.kind})
+            self.emit("failover", {
+                "tier": ev.tier, "reason": ev.reason, "kind": ev.kind,
+                "waited_ms": None if ev.waited_ms is None else round(ev.waited_ms, 1),
+                "cleanup_ms": None if ev.cleanup_ms is None else round(ev.cleanup_ms, 1),
+            })
         elif isinstance(ev, TierSkipped):
             self.emit("tier_skipped", {"tier": ev.tier})
 

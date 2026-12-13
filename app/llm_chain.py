@@ -199,14 +199,17 @@ class ChainRouter:
             except Exception as exc:  # a provider bug must not kill the call
                 failure = ("exception", f"{type(exc).__name__}: {exc}")
             finally:
+                waited_ms = (time.perf_counter() - t0) * 1000
+                c0 = time.perf_counter()
                 try:
                     await agen.aclose()
                 except Exception:  # pragma: no cover
                     pass
+                cleanup_ms = (time.perf_counter() - c0) * 1000
             kind, reason = failure
             if tier.breaker:
                 tier.breaker.record_failure()
-            yield Failover(tier.name, reason, kind)
+            yield Failover(tier.name, reason, kind, waited_ms, cleanup_ms)
             if emitted_text:
                 yield Token(" " + self.bridge_phrase + " ")
                 emitted_text = False

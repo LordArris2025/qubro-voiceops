@@ -209,6 +209,9 @@ async def test_failover_on_timeout_500_and_malformed(env, new_call):
         await sim.wait_utterance("Is that correct")
         fo = [e for e in bus._ring if e["type"] == "failover" and e["tier"] == "local"]
         assert fo, f"no failover event for {mode}"
+        # v15: the failover event carries timing numbers for diagnosing slow failovers
+        assert isinstance(fo[0]["waited_ms"], float) and fo[0]["waited_ms"] >= 0
+        assert isinstance(fo[0]["cleanup_ms"], float) and fo[0]["cleanup_ms"] >= 0
         await sim.hangup()
 
 

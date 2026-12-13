@@ -2,6 +2,14 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v15 - 2026-12-13
+
+Found on real calls on 13 December: the turn after a Meta timeout took 5,644 ms and 5,287 ms before the rules tier spoke, although the limit is 3.5 s (on 12 December such turns took about 3.5 s). The cause is not known.
+
+- Diagnostics only, no change in behaviour: the `failover` event now carries `waited_ms` (time from the start of the attempt until the failure was detected) and `cleanup_ms` (time spent closing the abandoned stream). The console shows both in the Provider events line. The test for failover on timeout, 500 and malformed replies checks that both numbers are present.
+- README and JUDGES: results of 13 December added (four real calls on `flux` and Google `telephony`, one mis-heard priority giving a wrong ticket, Meta benchmark repeated on a Mac: median 2,953 ms, p95 3,929 ms). The live service runs Google `telephony` through the Render environment; the code defaults (Deepgram `flux`) are unchanged.
+- Four calls do not show that either speech model is better.
+
 ## v14 - 2026-12-12
 
 Documentation only. No code change; the behaviour is the same as v13 (Deepgram Flux speech model, still untested on a real call).
