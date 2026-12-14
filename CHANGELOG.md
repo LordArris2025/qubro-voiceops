@@ -2,6 +2,13 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v17 - 2026-12-14
+
+Documentation only. No code change; behaviour is the same as v16.
+
+- README, JUDGES: results of four real calls on the live v16 service (14 December, one per priority P1 to P4, short sentences, one caller). The new read-back said "critical, priority one", "high, priority two", "medium, priority three" and "low, priority four"; all four tickets had the right priority. Call 1 had two Meta timeouts at 3.5 s (deterministic tier answered), the others used rules only. The wrong-priority problem is **not** shown to be solved: four calls, short sentences, one caller. A barge-in on the agent's "Got it" appeared on every call.
+- System documentation rebuilt as v17.
+
 ## v16 - 2026-12-14
 
 Found on real calls (13 and 14 December): twice a mis-heard priority ("one" heard as "two") became a ticket with the wrong priority after the caller said yes to a read-back that said "priority two". The cause of the mis-hearing is not known.

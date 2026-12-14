@@ -8,7 +8,7 @@
 
 **Call:** +1 425 699 3672 (US number) · **Console and web simulator:** https://qubro-voiceops.onrender.com · **For judges:** [JUDGES.md](JUDGES.md) · **Demo video:** not recorded yet
 
-Version v16 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
+Version v17 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
 
 ## Try it (about 1 minute)
 
@@ -48,7 +48,7 @@ Architecture, flow diagrams and failure modes: [docs/ARCHITECTURE.md](docs/ARCHI
 
 # Detailed notes for the owner and reviewers
 
-## Status (v16)
+## Status (v17)
 
 What exists: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, daily limits for the phone line and the web simulator (all visitors together, and per visitor), a benchmark harness, and 109 automated tests (Python 3.11).
 
@@ -245,7 +245,7 @@ A fault affects **every** call on the server, including other people's, and expi
 - Live calls work, but it is not yet confirmed whether the `end` message cuts off the last spoken sentence. `END_DELAY_PER_CHAR_S` (a guess) delays `end`; tune it on a real call.
 - SMS sending and the balance check (`Balance.json`) are written from the Twilio REST docs but untested against a live account.
 - Malay (ms-MY) is not listed for Twilio STT/TTS in the documentation checked; English only until tested.
-- **A mis-heard priority became a wrong ticket (two cases, 13 and 14 December 2026):** the caller says he said "priority one", the recogniser produced "two", the agent read back "priority two" and filed P2 after "yes". The read-back only protects when the caller listens to it. Since v16 the read-back also says a word next to the number ("a high, priority two, server down incident"), which sounds very different from "critical, priority one"; **this change has not been tested on a real call yet**. No alias was added to hide the problem.
+- **A mis-heard priority became a wrong ticket (two cases, 13 and 14 December 2026):** the caller says he said "priority one", the recogniser produced "two", the agent read back "priority two" and filed P2 after "yes". The read-back only protects when the caller listens to it. Since v16 the read-back also says a word next to the number ("a high, priority two, server down incident"), which sounds very different from "critical, priority one"; **tested on four real calls on 14 December (one per priority P1 to P4, short sentences, one caller): the read-back said "critical, priority one", "high, priority two", "medium, priority three" and "low, priority four" and all four tickets had the right priority; too few calls to say the problem is solved**. No alias was added to hide the problem.
 - **Speech recognition problems seen on real calls from Malaysia (12 December 2026, small samples):** "Data Hall 2" heard as "the Tahoe 2", "P1" as "T write t 1", "switch" reported as "fish", "core" as "cross" or "call", and the agent was cut off many times by barge-in events. The cause is **not known** (line quality on a long-distance call, accent, speaker echo, or the recogniser model are all possible). Deepgram `flux`, Google `telephony` and Deepgram `nova-3-general` were each tried on a handful of real calls (13 and 14 December) and no clear winner was shown; the other `CR_*` settings have not been tried. The TwiML sends a list of expected terms as `hints`; whether the chosen provider honours them has not been checked.
 - Agent Connect was not adopted: this project stays on Conversation Relay for full control of barge-in, failover and telemetry.
 - `FAULT_INJECT=local:timeout` forces a failure from start-up, for development; leave it empty on the public server.
