@@ -136,7 +136,7 @@ def test_twiml_is_escaped_and_uses_wss():
 def test_twiml_speech_settings_are_optional():
     base = make_settings(public_base_url="https://voice.example.com")
     xml = conversation_relay_twiml(base, "Hi", "1.a")
-    assert 'speechModel="flux"' in xml  # v13 default
+    assert 'speechModel="nova-3-general"' in xml  # v16 default (v13 to v15: flux)
     for name in ("echoPromptFiltering", "interruptSensitivity", "ignoreBackchannel", "speechTimeout"):
         assert name not in xml  # not sent unless set
     off = conversation_relay_twiml(make_settings(public_base_url="https://voice.example.com", cr_speech_model=""), "Hi", "1.a")

@@ -26,7 +26,7 @@ The agent needs three things: the **issue type**, the **site** and the **priorit
 | Site | "Data Hall 2", "Block A" | Block A, Block B, Block C, Data Hall 1, Data Hall 2 |
 | Priority | "priority one", "P1", "critical" | P1 (most urgent) to P4 |
 
-A good first sentence: **"Switch down in Data Hall 2, priority one."**
+A good first sentence: **"Network outage in Data Hall 2, priority one."** (Short, common words work best on a phone line: "switch" has often been mis-heard, see the README.)
 
 Tip for the phone: speak the whole sentence without a long pause. The speech recogniser sometimes splits a sentence at a pause, and it sometimes mishears a word (for example "core" has been heard as "cross" and "call"). The agent reads everything back, so you can correct it.
 

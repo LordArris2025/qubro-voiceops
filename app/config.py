@@ -61,7 +61,7 @@ class Settings(BaseSettings):
     cr_tts_provider: str = "ElevenLabs"
     cr_voice: str = ""
     # Speech recognition tuning (v13). Empty string = do not send the attribute (Twilio default).
-    cr_speech_model: str = "flux"  # Deepgram model; "" = provider default (nova-3-general)
+    cr_speech_model: str = "nova-3-general"  # Deepgram model (v16 default, as on the live service); "" = not sent, provider default
     cr_echo_prompt_filtering: bool = False  # drop caller words that match the agent's own speech
     cr_interrupt_sensitivity: str = ""  # high | medium | low
     cr_ignore_backchannel: bool = False  # "yeah", "uh-huh" do not interrupt the agent

@@ -344,8 +344,8 @@ class Agent:
         s = self.slots
         assert s.incident_type and s.zone and s.severity
         return (
-            f"I have a priority {nlu.PRIORITY_WORDS[s.severity]} {nlu.TYPE_LABELS[s.incident_type]} "
-            f"at {nlu.ZONE_LABELS[s.zone]}. Is that correct?"
+            f"I have a {nlu.PRIORITY_LABELS[s.severity]}, priority {nlu.PRIORITY_WORDS[s.severity]}, "
+            f"{nlu.TYPE_LABELS[s.incident_type]} at {nlu.ZONE_LABELS[s.zone]}. Is that correct?"
         )
 
     async def _collect(self, text: str) -> AsyncIterator[Speak | EndCall]:

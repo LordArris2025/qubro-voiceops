@@ -111,7 +111,7 @@ A time cap (`MAX_CALL_SECONDS`, 180 s) ends any call with a spoken goodbye. Oper
 
 Optional tiers (`gemini`, `local`) exist in the code and are not used on the public demo.
 
-**Rules first.** Clear sentences ("Switch down in Data Hall 2, priority one") are answered by keyword rules in milliseconds, without a model. Very short scraps with no details ("Hello?", "Fine.") are also answered directly with the next question. A model is used when the rules find nothing in a longer sentence.
+**Rules first.** Clear sentences ("Network outage in Data Hall 2, priority one") are answered by keyword rules in milliseconds, without a model. Very short scraps with no details ("Hello?", "Fine.") are also answered directly with the next question. A model is used when the rules find nothing in a longer sentence.
 
 **Failover.** A tier is abandoned when: connection error, HTTP 5xx or 429, no first output within `LLM_FIRST_TOKEN_TIMEOUT_S` (3.5 s since v9), a malformed or disallowed tool call, or an empty reply. A circuit breaker skips a tier for `BREAKER_COOLDOWN_S` (60 s) after 3 consecutive failures. If a failure happens mid-sentence, the next tier continues after a short bridge phrase. The console shows each failover under "Provider events".
 

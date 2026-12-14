@@ -9,14 +9,14 @@
 | Demo video | Not recorded yet. The link will be added here and in the Devpost submission. |
 | Source code and licence | This repository, AGPL-3.0-only (`LICENSE`) |
 | Hackathon and track | Twilio Voice AI Hackathon, Track 1: The Voice AI Agent |
-| Status of this page | Written against version 15, 13 December 2026 |
+| Status of this page | Written against version 16, 14 December 2026 |
 
-Qubro VoiceOps is a phone line for reporting an IT fault by voice. A technician with busy hands calls, says what is wrong in plain speech ("Switch down in Data Hall 2, priority one"), and the agent extracts the issue type, site and priority, reads them back, and files a ticket **only after a spoken "yes"**. It then says a reference code and the first runbook step, and records a demo alert for the on-call engineer. All sites, runbooks and engineers are synthetic, and the agent says so at the start of each call.
+Qubro VoiceOps is a phone line for reporting an IT fault by voice. A technician with busy hands calls, says what is wrong in plain speech ("Network outage in Data Hall 2, priority one"), and the agent extracts the issue type, site and priority, reads them back, and files a ticket **only after a spoken "yes"**. It then says a reference code and the first runbook step, and records a demo alert for the on-call engineer. All sites, runbooks and engineers are synthetic, and the agent says so at the start of each call.
 
 ## Try it in 30 seconds
 
 1. **Open the console first:** https://qubro-voiceops.onrender.com . The server runs on a free hosting plan that sleeps when idle, so the first load can take up to a minute.
-2. **Either call +1 425 699 3672** and say: *"Switch down in Data Hall 2, priority one."* Then, when asked "Is that correct?", say *"Yes."* Then say *"Goodbye."* **Or** press **Start simulator call** on the console and type the same sentences (no telephony, no cost to you).
+2. **Either call +1 425 699 3672** and say: *"Network outage in Data Hall 2, priority one."* (These words were recognised best on our test calls; other wording works too, but the word "switch" has often been mis-heard.) Then, when asked "Is that correct?", say *"Yes."* Then say *"Goodbye."* **Or** press **Start simulator call** on the console and type the same sentences (no telephony, no cost to you).
 3. Watch the console: live transcript, the three details filling in, the ticket, and which provider answered each turn.
 
 More to try: say "no" at the read-back to correct a detail, speak over the agent to interrupt it, say "operator" (the demo line has none, and says so). Full walkthrough with a real call transcript: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
@@ -25,7 +25,7 @@ Calling a US number from another country uses your own carrier's international r
 
 ## The rules, and where the evidence is
 
-Status is as of 13 December 2026. "Pending" means not done yet.
+Status is as of 14 December 2026. "Pending" means not done yet.
 
 | Requirement | Status | Evidence |
 |---|---|---|
@@ -44,8 +44,8 @@ These are the five criteria as the author reads them from the official rules. Ea
 
 | Criterion | What we did | Where to look | Honest limits |
 |---|---|---|---|
-| **Technological implementation** | Real Conversation Relay integration: signed webhook, per-call WebSocket token, barge-in that cancels the running turn and cuts the history at what was heard, a state machine with a spoken-yes gate before any ticket, an idempotency key (one ticket per call), a model chain that fails over to a no-model tier, a circuit breaker, and fault injection to demonstrate it | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), `tests/` (108 tests pass), the live console | End-to-end latency is **not measured**. The language model is slow (see numbers below), so most turns are answered by keyword rules instead. Whether `end` cuts the last spoken sentence is not yet confirmed |
-| **Design** | Short spoken turns, a read-back before acting, correction at any time, a polite spoken message at every limit, a console that shows what the agent is doing | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Voice quality and speech recognition come from Twilio's providers, not from this project. On real calls from Malaysia, domain words were often misheard ("Data Hall 2" as "the Tahoe 2", "P1" as "T write t 1", "core" as "cross") and the agent was cut off by barge-in many times; the cause is not known. On 13 December one priority was mis-heard ("one" as "two") and a ticket was filed with the wrong priority after the caller said "yes" to the read-back: the read-back protects only if the caller listens to it. A different speech model (Google `telephony`) looked better on two calls, which is not enough to conclude. English only |
+| **Technological implementation** | Real Conversation Relay integration: signed webhook, per-call WebSocket token, barge-in that cancels the running turn and cuts the history at what was heard, a state machine with a spoken-yes gate before any ticket, an idempotency key (one ticket per call), a model chain that fails over to a no-model tier, a circuit breaker, and fault injection to demonstrate it | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), `tests/` (109 tests pass), the live console | End-to-end latency is **not measured**. The language model is slow (see numbers below), so most turns are answered by keyword rules instead. Whether `end` cuts the last spoken sentence is not yet confirmed |
+| **Design** | Short spoken turns, a read-back before acting, correction at any time, a polite spoken message at every limit, a console that shows what the agent is doing | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Voice quality and speech recognition come from Twilio's providers, not from this project. On real calls from Malaysia, domain words were often misheard ("Data Hall 2" as "the Tahoe 2", "P1" as "T write t 1", "core" as "cross") and the agent was cut off by barge-in many times; the cause is not known. On 13 December one priority was mis-heard ("one" as "two") and a ticket was filed with the wrong priority after the caller said "yes" to the read-back: the read-back protects only if the caller listens to it. Three speech models (Deepgram `flux`, Google `telephony`, Deepgram `nova-3-general`) were each tried on a handful of calls without a clear winner; the live service runs `nova-3-general`. English only |
 | **Potential impact** | A technician who cannot type can still get a complete, confirmed ticket with a reference code and a first step | README, "The problem" | No real users. Impact is argued from the author's experience in operations centres, not measured |
 | **Quality of the idea** | Hands-busy field reporting into a structured ticket, with a deliberately narrow, checkable agent (it can only file one kind of ticket, and only after "yes") | README | IT intake bots exist. The difference claimed is the narrow scope and the safety gate, not novelty of the category. This is the weakest criterion |
 | **Presentation** | Public documentation set, live console, number and simulator for judges | This page, README, `docs/` | The video is not recorded yet |
@@ -73,7 +73,7 @@ The UTC day starts at 00:00 UTC: 08:00 in Malaysia, 16:00 the previous day in US
 
 ## Numbers we measured
 
-Everything here comes from real runs on 11, 12 and 13 December 2026 unless stated. The samples are small.
+Everything here comes from real runs on 11, 12, 13 and 14 December 2026 unless stated. The samples are small.
 
 | What | Result | Conditions |
 |---|---|---|
@@ -82,8 +82,9 @@ Everything here comes from real runs on 11, 12 and 13 December 2026 unless state
 | Meta model, time to first output, successful turns | 1.45 to 4.16 s, median about 3.0 s (6 turns) | Live service on Render, region Oregon. Two further turns hit the 5 s time limit under version 8 and failed over. On 12 December (limit now 3.5 s): two failovers on timeout were logged (13:38:54 and 13:42:07 Malaysia time), Meta first-event times in one call were 1,808 and 3,128 ms, and two further 3.5 s turns on the rules tier look like timeouts (inferred, no failover event seen). Each timeout means about 3.5 s of silence on the phone. Small sample |
 | Meta model benchmark | First useful output median 2,627 ms, p95 3,864 ms; correct tool call 100 percent | 9 December 2026, from a Mac, 20 prompts written by the project, one run each |
 | Meta model benchmark, repeated | Median 2,953 ms, p95 3,929 ms, correct tool call 100 percent, slowest first data 5,098 ms | 13 December 2026, from a Mac, same 20 prompts, one run. Targets (700 ms and 1,500 ms) are not met |
+| Real phone calls, 14 December | 5 calls (v15), Deepgram `nova-3-general`, speakerphone, one caller: 5 tickets. Plain sentences: 3 of 3 fully right. Sentences with "core switch": mis-heard ("Coke fish", "Gotta hold 2", "the Tahoe 2"); one needed about seven turns, one filed **P2 although the caller says he said "priority one"** | Small sample, distance from the phone not recorded. Short one-detail answers were always heard correctly. v16 changes the read-back to "a critical, priority one, ..." / "a high, priority two, ..." so a mis-heard number is easier to notice; not yet tested on a real call |
 | Real phone calls, 13 December | 4 calls (v14), speakerphone, one caller. Deepgram `flux`: 1 ticket, 1 no ticket ("server down" heard as "fiber down", "Double down"). Google `telephony` (set in the Render environment): 2 tickets, one with a **wrong priority** (P2 filed, the caller says he said "priority one") | Four calls cannot show that one speech model is better. Two failover turns took 5.3 and 5.6 s (limit 3.5 s), cause not known; v15 logs timing to find it |
-| Automated tests | 108 pass | `python -m pytest -q` (Python 3.13 in the author's sandbox; CI uses 3.11) |
+| Automated tests | 109 pass | `python -m pytest -q` (Python 3.13 in the author's sandbox; CI uses 3.11) |
 
 **Not measured:** end-to-end response delay as heard on the phone, voice quality, whether the Deepgram Flux speech model (v13) or any other speech setting improves recognition, Twilio cost per call, behaviour under several simultaneous callers, long-running stability, frame or CPU load.
 

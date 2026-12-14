@@ -27,6 +27,9 @@ ZONE_LABELS = {
     "data_hall_1": "Data Hall 1", "data_hall_2": "Data Hall 2",
 }
 PRIORITY_WORDS = {"p1": "one", "p2": "two", "p3": "three", "p4": "four"}
+# Spoken in the read-back next to the number (v16): "critical" and "high" sound very different, "one" and "two" do not,
+# so a mis-heard priority is easier for the caller to notice before saying yes.
+PRIORITY_LABELS = {"p1": "critical", "p2": "high", "p3": "medium", "p4": "low"}
 
 _TYPE_ALIASES: dict[str, tuple[str, ...]] = {
     "network_outage": (

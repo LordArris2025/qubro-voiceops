@@ -2,6 +2,16 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v16 - 2026-12-14
+
+Found on real calls (13 and 14 December): twice a mis-heard priority ("one" heard as "two") became a ticket with the wrong priority after the caller said yes to a read-back that said "priority two". The cause of the mis-hearing is not known.
+
+- Read-back now says a word next to the priority number: "I have a critical, priority one, network outage at Data Hall 2. Is that correct?" (P1 critical, P2 high, P3 medium, P4 low). The words sound very different from each other, so a mis-heard number is easier to notice. The caller still says "P1", "priority one" or the word. **Not yet tested on a real call.** New test for the read-back wording; the happy-path test expects the new text.
+- `CR_SPEECH_MODEL` default is now `nova-3-general` (it was `flux` in v13 to v15), the model the live service runs since 14 December; Google `telephony` and `flux` stay available through the settings.
+- Suggested example sentence for callers (README, JUDGES, USER_GUIDE, console placeholder) is now "Network outage in Data Hall 2, priority one": "switch" and "core switch" were mis-heard often ("fish", "Coke fish"). The real 11 December call transcript in USER_GUIDE is unchanged. The limitation is still documented.
+- README, JUDGES: 14 December results added (5 calls on `nova-3-general`, 5 tickets, one wrong priority), model comparison status corrected.
+- 109 tests pass.
+
 ## v15 - 2026-12-13
 
 Found on real calls on 13 December: the turn after a Meta timeout took 5,644 ms and 5,287 ms before the rules tier spoke, although the limit is 3.5 s (on 12 December such turns took about 3.5 s). The cause is not known.

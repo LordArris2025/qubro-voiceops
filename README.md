@@ -8,12 +8,12 @@
 
 **Call:** +1 425 699 3672 (US number) · **Console and web simulator:** https://qubro-voiceops.onrender.com · **For judges:** [JUDGES.md](JUDGES.md) · **Demo video:** not recorded yet
 
-Version v15 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
+Version v16 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
 
 ## Try it (about 1 minute)
 
 1. Open the console https://qubro-voiceops.onrender.com and wait for it to load. The free host sleeps when idle, so the first load can take up to a minute.
-2. **Phone:** call +1 425 699 3672 and say *"Switch down in Data Hall 2, priority one."* When asked "Is that correct?" say *"Yes."*, then *"Goodbye."* Your carrier's international rate applies if you are outside the US.
+2. **Phone:** call +1 425 699 3672 and say *"Network outage in Data Hall 2, priority one."* When asked "Is that correct?" say *"Yes."*, then *"Goodbye."* Your carrier's international rate applies if you are outside the US.
    **Or web simulator:** press **Start simulator call** on the console and type those sentences. No telephony, no call charge.
 3. Watch the console: live transcript, the three details filling in, the ticket, and which provider answered each turn.
 
@@ -48,13 +48,15 @@ Architecture, flow diagrams and failure modes: [docs/ARCHITECTURE.md](docs/ARCHI
 
 # Detailed notes for the owner and reviewers
 
-## Status (v15)
+## Status (v16)
 
-What exists: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, daily limits for the phone line and the web simulator (all visitors together, and per visitor), a benchmark harness, and 108 automated tests (Python 3.11).
+What exists: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, daily limits for the phone line and the web simulator (all visitors together, and per visitor), a benchmark harness, and 109 automated tests (Python 3.11).
 
 **Tested live on 11 and 12 December 2026:** the service runs on Render (Free plan, Oregon) with a Twilio US number. Five real phone calls were made from one mobile number; four reached a ticket. The Twilio signature check, the per-call WebSocket token, the Meta model tier (including one failover on timeout) and the web simulator all worked against the live services.
 
 **13 December 2026 (v14, one caller, speakerphone because the phone's cable was broken, small samples):** four real calls. With the Deepgram `flux` model: one call reached a ticket (QV-6119, network outage, Data Hall 2, P1; "network outage" was heard as "there was outage" and "network office") and one did not ("server down" was heard as "fiber down" and "Double down"; the caller hung up at 64 s). After setting `CR_TRANSCRIPTION_PROVIDER=Google` and `CR_SPEECH_MODEL=telephony` in the Render environment (the code defaults are unchanged): two calls reached a ticket (QV-7728 server down, Data Hall 2, P2; QV-7316 network outage, Data Hall 2, **P2, although the caller says he said "priority one"**, so a mis-heard priority became a wrong ticket after a "yes" to a read-back that said "priority two"). Google `telephony` was accepted together with the `hints`. Four calls are far too few to say that one model is better than the other.
+
+**14 December 2026 (v15, Deepgram `nova-3-general` set in the Render environment, one caller, speakerphone, distance from the phone varied and was not recorded):** five real calls, five tickets. Three calls with plain sentences were fully right (QV-9520 network outage, Data Hall 2, P1; QV-2690 server down, Data Hall 1, P2; QV-8864 power or UPS, Block B, P3). Two calls with "core switch down in Data Hall 2": "core switch" was heard as "Coke fish" and "core switched", "Data Hall 2" as "Gotta hold 2" and "the Tahoe 2"; one call needed about seven turns and 100 s before a ticket (QV-1698, P1), the other produced QV-8643 with **P2 although the caller says he said "priority one"** (a second mis-heard priority; the first was on 13 December). The Meta model answered in 3,059 and 3,051 ms when asked and timed out once (`waited 3501 ms, cleanup 0 ms`, turn 3,506 ms). Short one-detail answers ("Data Hall 2.", "Priority 1.", "Yes.") were heard correctly every time in these calls. The per-number limit rejected two calls as designed. Calls made on 12 December with the same model (before the setting existed, Twilio's default) were badly mis-heard, so the model alone does not explain the difference; line quality and the caller's distance from the phone are other possible causes.
 
 **Measured again on 13 December 2026, Meta Model API from a Mac, the same 20 prompts, one run:** first useful output median 2,953 ms, p95 3,929 ms, correct tool call 100 percent, slowest first data 5,098 ms. The latency targets are still not met. On the live service two failover turns took 5,644 and 5,287 ms before the rules tier spoke, more than the 3.5 s limit; the cause is not known, and v15 adds timing numbers to the failover event (`waited_ms`, `cleanup_ms`) to find it.
 
@@ -220,7 +222,7 @@ Run it on the real VPS spec. Gates (design targets): first useful output median 
 4. Fill `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and a random `WS_SIGNING_SECRET`. Keep `VALIDATE_TWILIO_SIGNATURE=true`.
 5. Optional browser softphone (not enabled on the live service; see "Known gaps"): create a TwiML App pointing at `/twiml`, plus a dedicated API Key; set `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`, `TWILIO_TWIML_APP_SID`. `/api/token` issues 5-minute tokens.
 
-Voice settings (`CR_LANGUAGE`, `CR_TRANSCRIPTION_PROVIDER`, `CR_TTS_PROVIDER`, `CR_VOICE`) map to the `<ConversationRelay>` attributes. Since v13 the speech recognition can be tuned the same way (`CR_SPEECH_MODEL`, `CR_ECHO_PROMPT_FILTERING`, `CR_INTERRUPT_SENSITIVITY`, `CR_IGNORE_BACKCHANNEL`, `CR_SPEECH_TIMEOUT`; see `.env.example`); `CR_SPEECH_MODEL` defaults to `flux` and is untested on a real call. The agent is English only.
+Voice settings (`CR_LANGUAGE`, `CR_TRANSCRIPTION_PROVIDER`, `CR_TTS_PROVIDER`, `CR_VOICE`) map to the `<ConversationRelay>` attributes. Since v13 the speech recognition can be tuned the same way (`CR_SPEECH_MODEL`, `CR_ECHO_PROMPT_FILTERING`, `CR_INTERRUPT_SENSITIVITY`, `CR_IGNORE_BACKCHANNEL`, `CR_SPEECH_TIMEOUT`; see `.env.example`); `CR_SPEECH_MODEL` defaults to `nova-3-general` since v16 (v13 to v15: `flux`), which is also what the live service runs; Deepgram `flux` and Google `telephony` (`CR_TRANSCRIPTION_PROVIDER=Google`) were each tried on a few real calls only. The other settings have not been tried. The agent is English only.
 
 ## Security and cost guardrails
 
@@ -243,8 +245,8 @@ A fault affects **every** call on the server, including other people's, and expi
 - Live calls work, but it is not yet confirmed whether the `end` message cuts off the last spoken sentence. `END_DELAY_PER_CHAR_S` (a guess) delays `end`; tune it on a real call.
 - SMS sending and the balance check (`Balance.json`) are written from the Twilio REST docs but untested against a live account.
 - Malay (ms-MY) is not listed for Twilio STT/TTS in the documentation checked; English only until tested.
-- **A mis-heard priority became a wrong ticket (13 December 2026, one case):** the caller says he said "priority one", the recogniser produced "two", the agent read back "priority two" and filed P2 after "yes". The read-back only protects when the caller listens to it. No fix yet; not hidden by any alias.
-- **Speech recognition problems seen on real calls from Malaysia (12 December 2026, small samples):** "Data Hall 2" heard as "the Tahoe 2", "P1" as "T write t 1", "switch" reported as "fish", "core" as "cross" or "call", and the agent was cut off many times by barge-in events. The cause is **not known** (line quality on a long-distance call, accent, speaker echo, or the recogniser model are all possible). v13 switched the model to Deepgram Flux; **it has not been tested on a real call yet**, and neither have the other `CR_*` settings. The same sentences will be repeated and compared one setting at a time. The TwiML sends a list of expected terms as `hints`; whether the chosen provider honours them has not been checked.
+- **A mis-heard priority became a wrong ticket (two cases, 13 and 14 December 2026):** the caller says he said "priority one", the recogniser produced "two", the agent read back "priority two" and filed P2 after "yes". The read-back only protects when the caller listens to it. Since v16 the read-back also says a word next to the number ("a high, priority two, server down incident"), which sounds very different from "critical, priority one"; **this change has not been tested on a real call yet**. No alias was added to hide the problem.
+- **Speech recognition problems seen on real calls from Malaysia (12 December 2026, small samples):** "Data Hall 2" heard as "the Tahoe 2", "P1" as "T write t 1", "switch" reported as "fish", "core" as "cross" or "call", and the agent was cut off many times by barge-in events. The cause is **not known** (line quality on a long-distance call, accent, speaker echo, or the recogniser model are all possible). Deepgram `flux`, Google `telephony` and Deepgram `nova-3-general` were each tried on a handful of real calls (13 and 14 December) and no clear winner was shown; the other `CR_*` settings have not been tried. The TwiML sends a list of expected terms as `hints`; whether the chosen provider honours them has not been checked.
 - Agent Connect was not adopted: this project stays on Conversation Relay for full control of barge-in, failover and telemetry.
 - `FAULT_INJECT=local:timeout` forces a failure from start-up, for development; leave it empty on the public server.
 - Keyword rules (deterministic mode) cover common phrasings only. The spoken read-back is the safety net.

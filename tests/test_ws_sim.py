@@ -27,7 +27,7 @@ async def test_happy_path(env, new_call):
     sim = new_call()
     await report_and_confirm(sim, db)
     readback = sim.utterances[-1]
-    assert readback == "I have a priority one network outage at Data Hall 2. Is that correct?"
+    assert readback == "I have a critical, priority one, network outage at Data Hall 2. Is that correct?"
     await sim.say("yes")
     closing = await sim.wait_utterance("reference code")
     tickets = await db.list_tickets()
@@ -343,6 +343,17 @@ async def test_long_correction_while_confirming_still_goes_to_collecting(env, ne
     await sim.wait_utterance("Is that correct", timeout=3)
     await sim.wait_for(lambda s: any("power" in u.lower() and "Block A" in u for u in s.utterances))
     assert await db.count_tickets() == 0
+
+
+async def test_readback_says_a_priority_word_next_to_the_number(env, new_call):
+    """v16: 'high, priority two' so a caller can notice when 'one' was heard as 'two'."""
+    _, db, _ = env
+    sim = new_call()
+    await sim.setup()
+    await sim.say("server down in Data Hall 1, priority two")
+    readback = await sim.wait_utterance("Is that correct")
+    assert "high, priority two" in readback and "Data Hall 1" in readback
+    await sim.hangup()
 
 
 async def test_hello_while_collecting_is_answered_without_model(env, new_call):
