@@ -129,6 +129,39 @@ class DeterministicProvider:
         yield Done()
 
 
+def _swallow(task: asyncio.Future) -> None:
+    """Retrieve the result of an abandoned request so asyncio does not log it."""
+    if not task.cancelled():
+        task.exception()
+
+
+async def _first_event(agen: Any, timeout_s: float) -> Any:
+    """First event of a provider stream, or asyncio.TimeoutError after exactly timeout_s.
+
+    asyncio.wait_for waits for the cancelled request to finish before it raises, and on 14 Dec 2026 a
+    failover turn took 5,203 ms for a 3.5 s limit (cleanup afterwards 0 ms). Here the slow request is
+    cancelled in the background and the next tier starts at the limit.
+    """
+    async def first() -> Any:
+        try:
+            return await agen.__anext__()
+        except StopAsyncIteration:
+            return Done()
+
+    task = asyncio.ensure_future(first())
+    try:
+        done, _ = await asyncio.wait({task}, timeout=timeout_s)
+    except asyncio.CancelledError:  # barge-in cancelled this turn: do not leave the request running
+        task.cancel()
+        task.add_done_callback(_swallow)
+        raise
+    if task in done:
+        return task.result()
+    task.cancel()
+    task.add_done_callback(_swallow)
+    raise asyncio.TimeoutError
+
+
 @dataclass
 class Tier:
     name: str
@@ -167,10 +200,7 @@ class ChainRouter:
             agen = tier.provider.stream(messages, tools, ctx).__aiter__()
             failure: tuple[str, str] | None = None
             try:
-                try:
-                    first = await asyncio.wait_for(agen.__anext__(), self.first_token_timeout_s)
-                except StopAsyncIteration:
-                    first = Done()
+                first = await _first_event(agen, self.first_token_timeout_s)
                 yield ProviderSelected(tier.name, (time.perf_counter() - t0) * 1000)
                 pending: Any = first
                 while True:

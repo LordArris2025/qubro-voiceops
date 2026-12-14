@@ -8,7 +8,7 @@
 
 **Call:** +1 425 699 3672 (US number) · **Console and web simulator:** https://qubro-voiceops.onrender.com · **For judges:** [JUDGES.md](JUDGES.md) · **Demo video:** not recorded yet
 
-Version v17 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
+Version v18 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
 
 ## Try it (about 1 minute)
 
@@ -48,9 +48,9 @@ Architecture, flow diagrams and failure modes: [docs/ARCHITECTURE.md](docs/ARCHI
 
 # Detailed notes for the owner and reviewers
 
-## Status (v17)
+## Status (v18)
 
-What exists: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, daily limits for the phone line and the web simulator (all visitors together, and per visitor), a benchmark harness, and 109 automated tests (Python 3.11).
+What exists: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, daily limits for the phone line and the web simulator (all visitors together, and per visitor), a benchmark harness, and 112 automated tests (Python 3.11).
 
 **Tested live on 11 and 12 December 2026:** the service runs on Render (Free plan, Oregon) with a Twilio US number. Five real phone calls were made from one mobile number; four reached a ticket. The Twilio signature check, the per-call WebSocket token, the Meta model tier (including one failover on timeout) and the web simulator all worked against the live services.
 
@@ -167,7 +167,7 @@ Deployed on Render (Free plan) on 11 December 2026 from this Blueprint; `/health
 
 All model tiers speak the OpenAI-compatible chat API, so they are interchangeable.
 
-**meta** (primary for the public demo): Meta Model API at `https://api.meta.ai/v1`. Set `META_API_KEY`; `META_MODEL` defaults to `muse-spark-1.3`. The model always reasons and reasoning tokens count against the limit, so the app sends `META_REASONING_EFFORT=minimal`, `max_completion_tokens` from `META_MAX_TOKENS=1024` and no `temperature`. Do not switch to `muse-spark-1.3-contributor`: it lets Meta train on prompts and replies. Usage is billed per token, **including calls made in the web simulator**, which `DAILY_CALL_CAP` does not count; `SIM_DAILY_CAP` and `SIM_PER_IP_DAILY_CAP` limit them instead. If the first output often takes longer than `LLM_FIRST_TOKEN_TIMEOUT_S`, the chain will fail over: check with the benchmark.
+**meta** (primary for the public demo): Meta Model API at `https://api.meta.ai/v1`. Set `META_API_KEY`; `META_MODEL` defaults to `muse-spark-1.3` (the live service has been set to `muse-spark-1.2` by hand since 14 December after a Mac benchmark: median 1,566 ms against 2,562 ms for 1.3; one run each). The model always reasons and reasoning tokens count against the limit, so the app sends `META_REASONING_EFFORT=minimal`, `max_completion_tokens` from `META_MAX_TOKENS=1024` and no `temperature`. Do not switch to `muse-spark-1.3-contributor`: it lets Meta train on prompts and replies. Usage is billed per token, **including calls made in the web simulator**, which `DAILY_CALL_CAP` does not count; `SIM_DAILY_CAP` and `SIM_PER_IP_DAILY_CAP` limit them instead. If the first output often takes longer than `LLM_FIRST_TOKEN_TIMEOUT_S`, the chain will fail over: check with the benchmark.
 
 **gemini** (optional, e.g. `LLM_CHAIN=meta,gemini,deterministic`): Gemini API through its OpenAI-compatible endpoint. Set `GEMINI_API_KEY`; `GEMINI_MODEL` defaults to `gemini-3.8-flash`. That model thinks by default (`medium`), so the app sends `GEMINI_REASONING_EFFORT=low`, allows `GEMINI_MAX_TOKENS=1024` (thinking tokens count against the limit) and sends no `temperature` (deprecated). If its first output often takes longer than `LLM_FIRST_TOKEN_TIMEOUT_S`, the chain will fail over: check with the benchmark.
 

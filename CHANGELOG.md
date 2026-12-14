@@ -2,6 +2,15 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v18 - 2026-12-14
+
+Found on a real call on 14 December (live service on `muse-spark-1.2`): a Meta turn logged `FAILOVER ... no output within 3.5s (waited 5203 ms, cleanup 0 ms)` and the turn took 5,208 ms before the deterministic tier answered, although the limit is 3.5 s. The 5.3 and 5.6 s turns of 13 December look like the same thing. `cleanup 0 ms` shows the extra time was not spent closing the stream afterwards. The time went into cancelling the pending request: `asyncio.wait_for` waits until the cancelled request has finished before it raises. Why that cancellation is slow was not found.
+
+- The first-event limit no longer waits for the cancelled request: the request is cancelled in the background and the next tier starts at the limit. New file `tests/test_first_event.py` (3 tests, including a provider that takes 1 s to finish after it is cancelled); the two timing tests fail on the old code and pass on the new. 112 tests pass.
+- Not yet shown on a real call: whether failover turns now take about 3.5 s on the live service.
+- Meta benchmark on a Mac, 14 December, one run of 20 prompts each, back to back: `muse-spark-1.2` median 1,566 ms, p95 2,046 ms, max 3,300 ms; `muse-spark-1.3` median 2,562 ms, p95 4,175 ms, max 4,210 ms; tool call 100 percent and no stalls for both. The latency gates still FAIL for both. One run each, so this does not show that 1.2 is always faster. The live service was switched to `muse-spark-1.2` by hand (Render variable `META_MODEL`); the code default stays `muse-spark-1.3`. One Meta call on 1.2 on a real call timed out (the 5,203 ms case above).
+- README, JUDGES: results added; 4 real calls on 14 December with the new read-back were in v17.
+
 ## v17 - 2026-12-14
 
 Documentation only. No code change; behaviour is the same as v16.
