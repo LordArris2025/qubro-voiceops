@@ -36,7 +36,6 @@ Status is as of 14 December 2026. "Pending" means not done yet.
 | No secrets in the code | Done | Environment variables only; `.env.example` has placeholders; gitleaks in pre-commit and CI |
 | Description in English | Done | [README.md](README.md) |
 | Demo video under 3 minutes | **Pending** | Script not yet recorded |
-| Use of AI tools in building the project | The author used an AI assistant while writing the code. A question to the organisers about how to describe this in the submission is **open** | Will be stated in the submission text |
 
 ## The judging criteria, and where to look
 

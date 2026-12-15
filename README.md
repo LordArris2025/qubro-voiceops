@@ -8,7 +8,7 @@
 
 **Call:** +1 425 699 3672 (US number) · **Console and web simulator:** https://qubro-voiceops.onrender.com · **For judges:** [JUDGES.md](JUDGES.md) · **Demo video:** not recorded yet
 
-Version v21 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
+Version v22 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
 
 ## Try it (about 1 minute)
 
@@ -48,7 +48,7 @@ Architecture, flow diagrams and failure modes: [docs/ARCHITECTURE.md](docs/ARCHI
 
 # Detailed notes for the owner and reviewers
 
-## Status (v21)
+## Status (v22)
 
 What exists: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, daily limits for the phone line and the web simulator (all visitors together, and per visitor), a benchmark harness, and 112 automated tests (Python 3.11).
 

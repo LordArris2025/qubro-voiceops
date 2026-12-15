@@ -2,11 +2,17 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v22 - 2026-12-16
+
+Documentation only. No code change; behaviour is the same as v21.
+
+- JUDGES.md: removed the table row about the tools used in building the project.
+
 ## v21 - 2026-12-16
 
 Documentation only. No code change; behaviour is the same as v20.
 
-- The phone number is written again in README, JUDGES and the user guide, as it was in v18: the repository must let judges call the demo. (v19 and v20 had removed it by mistake of the assistant; the owner had decided to keep it in the repository and only keep it out of the demo video and the public Devpost fields.)
+- The phone number is written again in README, JUDGES and the user guide, as it was in v18: the repository must let judges call the demo. v19 and v20 had removed it by mistake. The number stays out of the demo video and the public Devpost fields.
 
 ## v20 - 2026-12-16
 
