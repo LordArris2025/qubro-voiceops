@@ -2,6 +2,12 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v21 - 2026-12-16
+
+Documentation only. No code change; behaviour is the same as v20.
+
+- The phone number is written again in README, JUDGES and the user guide, as it was in v18: the repository must let judges call the demo. (v19 and v20 had removed it by mistake of the assistant; the owner had decided to keep it in the repository and only keep it out of the demo video and the public Devpost fields.)
+
 ## v20 - 2026-12-16
 
 - `META_MODEL` default changed from `muse-spark-1.3` to `muse-spark-1.2` (code, `.env.example`, PRIVACY, ARCHITECTURE, README). The live service already used 1.2. Mac benchmarks, 20 prompts each, one run per sitting: 1.2 median 1,566 ms (14 Dec) and 1,500 ms (15 Dec), p95 2,046 and 2,535 ms; 1.3 median 2,562 ms (14 Dec) and 2,983 ms (15 Dec), p95 4,175 and 4,748 ms. Latency gates (median under 700 ms, p95 under 1,500 ms) still FAIL for both models. Few runs; not proof for every time of day.

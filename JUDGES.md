@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Phone number to call | **Given in the Devpost submission** (a US number; not published in this repository) |
+| Phone number to call | **+1 425 699 3672** (US number) |
 | Web simulator and live console | https://qubro-voiceops.onrender.com |
 | Demo video | Not recorded yet. The link will be added here and in the Devpost submission. |
 | Source code and licence | This repository, AGPL-3.0-only (`LICENSE`) |
@@ -16,7 +16,7 @@ Qubro VoiceOps is a phone line for reporting an IT fault by voice. A technician 
 ## Try it in 30 seconds
 
 1. **Open the console first:** https://qubro-voiceops.onrender.com . The server runs on a free hosting plan that sleeps when idle, so the first load can take up to a minute.
-2. **Either call the number given in the Devpost submission** and say: *"Network outage in Data Hall 2, priority one."* (These words were recognised best on our test calls; other wording works too, but the word "switch" has often been mis-heard.) Then, when asked "Is that correct?", say *"Yes."* Then say *"Goodbye."* **Or** press **Start simulator call** on the console and type the same sentences (no telephony, no cost to you).
+2. **Either call +1 425 699 3672** and say: *"Network outage in Data Hall 2, priority one."* (These words were recognised best on our test calls; other wording works too, but the word "switch" has often been mis-heard.) Then, when asked "Is that correct?", say *"Yes."* Then say *"Goodbye."* **Or** press **Start simulator call** on the console and type the same sentences (no telephony, no cost to you).
 3. Watch the console: live transcript, the three details filling in, the ticket, and which provider answered each turn.
 
 More to try: say "no" at the read-back to correct a detail, speak over the agent to interrupt it, say "operator" (the demo line has none, and says so). Full walkthrough with a real call transcript: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
@@ -30,7 +30,7 @@ Status is as of 14 December 2026. "Pending" means not done yet.
 | Requirement | Status | Evidence |
 |---|---|---|
 | Voice AI agent built on Twilio Voice and Conversation Relay | Done | `app/twiml.py` builds the `<ConversationRelay>` TwiML; `app/ws_relay.py` handles the protocol. Real phone calls were made on 11 and 12 December 2026 (first set: 5 calls, 4 tickets filed; more calls on 12 December, see "Numbers we measured") |
-| A phone number judges can dial, listed in the submission | Number bought and working; listing in the Devpost submission **pending** | given in the submission only |
+| A phone number judges can dial, listed in the submission | Number bought and working; listing in the Devpost submission **pending** | +1 425 699 3672 |
 | Free to use and unrestricted for judges until the judging period ends | Working, with stated usage limits (below); paid hosting from submission to 16 February **planned, not done** | [Limits](#limits-and-what-you-see-when-one-is-reached) |
 | Public repository with an open-source licence | AGPL-3.0-only, `LICENSE` present. The repository is kept private during development and is made public before submission after the history is reviewed and scanned for secrets (**pending**) | `LICENSE`, `.github/workflows/ci.yml` (tests and gitleaks on every push) |
 | No secrets in the code | Done | Environment variables only; `.env.example` has placeholders; gitleaks in pre-commit and CI |

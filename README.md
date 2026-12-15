@@ -6,14 +6,14 @@
 
 > **Demo system.** All sites, runbooks and on-call engineers are synthetic, and the agent says so at the start of every call. It is not a real emergency line. The on-call alert is only recorded on the console: no message is sent.
 
-**Call:** the US number given in the Devpost submission (not published here) · **Console and web simulator:** https://qubro-voiceops.onrender.com · **For judges:** [JUDGES.md](JUDGES.md) · **Demo video:** not recorded yet
+**Call:** +1 425 699 3672 (US number) · **Console and web simulator:** https://qubro-voiceops.onrender.com · **For judges:** [JUDGES.md](JUDGES.md) · **Demo video:** not recorded yet
 
-Version v20 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
+Version v21 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
 
 ## Try it (about 1 minute)
 
 1. Open the console https://qubro-voiceops.onrender.com and wait for it to load. The free host sleeps when idle, so the first load can take up to a minute.
-2. **Phone:** call the number given in the Devpost submission and say *"Network outage in Data Hall 2, priority one."* When asked "Is that correct?" say *"Yes."*, then *"Goodbye."* Your carrier's international rate applies if you are outside the US.
+2. **Phone:** call +1 425 699 3672 and say *"Network outage in Data Hall 2, priority one."* When asked "Is that correct?" say *"Yes."*, then *"Goodbye."* Your carrier's international rate applies if you are outside the US.
    **Or web simulator:** press **Start simulator call** on the console and type those sentences. No telephony, no call charge.
 3. Watch the console: live transcript, the three details filling in, the ticket, and which provider answered each turn.
 
@@ -48,7 +48,7 @@ Architecture, flow diagrams and failure modes: [docs/ARCHITECTURE.md](docs/ARCHI
 
 # Detailed notes for the owner and reviewers
 
-## Status (v20)
+## Status (v21)
 
 What exists: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, daily limits for the phone line and the web simulator (all visitors together, and per visitor), a benchmark harness, and 112 automated tests (Python 3.11).
 
