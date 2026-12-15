@@ -68,6 +68,12 @@ class Failover:
 
 
 @dataclass(frozen=True)
+class Waiting:
+    """The model has produced nothing yet after the notice delay; the agent may say a short filler."""
+    waited_ms: float
+
+
+@dataclass(frozen=True)
 class TierSkipped:
     tier: str
 

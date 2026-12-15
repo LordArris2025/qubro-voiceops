@@ -164,7 +164,7 @@ def test_default_chain_has_meta_first():
 
 def test_meta_parameters():
     p = make_openai_provider("meta", make_settings(meta_api_key="test-key"))
-    assert p.model == "muse-spark-1.3" and p.temperature is None
+    assert p.model == "muse-spark-1.2" and p.temperature is None
     assert p.token_param == "max_completion_tokens" and p.max_tokens == 1024
     assert p.extra_body == {"reasoning_effort": "minimal"}
 

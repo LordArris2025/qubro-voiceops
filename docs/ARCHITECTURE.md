@@ -106,7 +106,7 @@ A time cap (`MAX_CALL_SECONDS`, 180 s) ends any call with a spoken goodbye. Oper
 
 | Tier | What it is | Notes |
 |---|---|---|
-| meta | Meta Model API, model `muse-spark-1.3`, OpenAI-compatible endpoint | Needs `META_API_KEY`. The `-contributor` variant (which lets Meta train on data) is deliberately not used. |
+| meta | Meta Model API, model `muse-spark-1.2`, OpenAI-compatible endpoint | Needs `META_API_KEY`. The `-contributor` variant (which lets Meta train on data) is deliberately not used. |
 | deterministic | Keyword extraction plus fixed questions, no model | Always last. Still files tickets, so a call never dead-ends. |
 
 Optional tiers (`gemini`, `local`) exist in the code and are not used on the public demo.

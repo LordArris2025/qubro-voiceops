@@ -2,6 +2,19 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v20 - 2026-12-16
+
+- `META_MODEL` default changed from `muse-spark-1.3` to `muse-spark-1.2` (code, `.env.example`, PRIVACY, ARCHITECTURE, README). The live service already used 1.2. Mac benchmarks, 20 prompts each, one run per sitting: 1.2 median 1,566 ms (14 Dec) and 1,500 ms (15 Dec), p95 2,046 and 2,535 ms; 1.3 median 2,562 ms (14 Dec) and 2,983 ms (15 Dec), p95 4,175 and 4,748 ms. Latency gates (median under 700 ms, p95 under 1,500 ms) still FAIL for both models. Few runs; not proof for every time of day.
+- New wait notice: if the model has produced nothing after `WAIT_NOTICE_S` (default 1.5 s, 0 = off), the agent says "One moment." once per turn, and keeps waiting for the same request. The failover limit (3.5 s) is unchanged. The filler is not counted as the first-token time. New event `wait_notice` on the console log. Does not shorten the wait; it only fills the silence.
+- 4 new tests (116 pass): wait event sent once and the answer follows; none when the model is quick or the notice is off; failover still at the limit after a notice; end to end through the simulator with a slow model and a filed ticket.
+
+## v19 - 2026-12-15
+
+Documentation only. No code change; behaviour is the same as v18.
+
+- The phone number is no longer written in README, JUDGES or the user guide (the repository is to be public). Judges get the number from the Devpost submission. Older commits still contain the number.
+- System documentation and presentation rebuilt as v19 without the number.
+
 ## v18 - 2026-12-14
 
 Found on a real call on 14 December (live service on `muse-spark-1.2`): a Meta turn logged `FAILOVER ... no output within 3.5s (waited 5203 ms, cleanup 0 ms)` and the turn took 5,208 ms before the deterministic tier answered, although the limit is 3.5 s. The 5.3 and 5.6 s turns of 13 December look like the same thing. `cleanup 0 ms` shows the extra time was not spent closing the stream afterwards. The time went into cancelling the pending request: `asyncio.wait_for` waits until the cancelled request has finished before it raises. Why that cancellation is slow was not found.

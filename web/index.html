@@ -149,6 +149,7 @@
       case 'state': $('state').textContent = 'state: ' + ev.state; break;
       case 'provider': $('provider').textContent = 'provider: ' + ev.name; log($('prov'), 'selected ' + ev.name + ' (first event ' + ev.ttft_ms + ' ms)'); break;
       case 'failover': log($('prov'), 'FAILOVER from ' + ev.tier + ': ' + ev.kind + ' - ' + ev.reason + (ev.waited_ms != null ? ' (waited ' + Math.round(ev.waited_ms) + ' ms, cleanup ' + Math.round(ev.cleanup_ms || 0) + ' ms)' : ''), 'warn'); break;
+      case 'wait_notice': log($('prov'), 'model silent for ' + Math.round(ev.waited_ms) + ' ms, said a short filler', 'warn'); break;
       case 'tier_skipped': log($('prov'), 'breaker open, skipped ' + ev.tier, 'warn'); break;
       case 'slots': { const s = $('slots'); s.textContent = ''; for (const [k, name] of [['incident_type', 'issue type'], ['zone', 'site'], ['severity', 'priority']]) s.appendChild(el('span', 'pill ' + (ev[k] ? 'ok' : ''), name + ': ' + (ev[k] ? label(ev[k]) : '?'))); break; }
       case 'tool': log($('events'), 'tool ' + ev.name + (ev.ok === false ? ' FAILED' : ' ok'), ev.ok === false ? 'bad' : ''); break;

@@ -23,7 +23,7 @@ from . import nlu
 from .config import Settings
 from .db import Database
 from .llm_base import (
-    AllProvidersFailed, Failover, ProviderSelected, TierSkipped, Token, ToolCall,
+    AllProvidersFailed, Failover, ProviderSelected, TierSkipped, Token, ToolCall, Waiting,
 )
 from .llm_chain import ChainRouter
 from .tools import (
@@ -183,8 +183,9 @@ class Agent:
         self._provider = None
         self._turn_open = True
 
-    def _speak(self, text: str, last: bool = False) -> Speak:
-        if text and self._first_token_ms is None:
+    def _speak(self, text: str, last: bool = False, filler: bool = False) -> Speak:
+        # A filler is not the answer: the first-token time stays the model's own time.
+        if text and not filler and self._first_token_ms is None:
             self._first_token_ms = round((time.perf_counter() - self._t0) * 1000, 1)
         self._buf.append(text)
         return Speak(text, last)
@@ -381,6 +382,9 @@ class Agent:
                 if isinstance(ev, Token):
                     streamed = True
                     yield self._speak(ev.text)
+                elif isinstance(ev, Waiting):
+                    self.emit("wait_notice", {"waited_ms": round(ev.waited_ms, 1)})
+                    yield self._speak(self.settings.wait_notice_text + " ", filler=True)
                 elif isinstance(ev, ToolCall):
                     applied = await self._apply_record(ev.args) or applied
                 else:

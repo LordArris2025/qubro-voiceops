@@ -55,7 +55,7 @@ class ScriptedProvider:
 def make_settings(**kw) -> Settings:
     base = dict(
         _env_file=None, rules_first=False, db_path=":memory:", validate_twilio_signature=False, end_delay_per_char_s=0.0,
-        llm_first_token_timeout_s=0.15, filler_after_s=0.05, ws_signing_secret="test-secret",
+        llm_first_token_timeout_s=0.15, filler_after_s=0.05, wait_notice_s=0.0, ws_signing_secret="test-secret",
         breaker_failures=2, breaker_cooldown_s=60, max_call_seconds=30, bridge_phrase="Sorry, let me try that again.",
     )
     base.update(kw)
@@ -70,7 +70,8 @@ def make_chain(settings: Settings, providers: list[ScriptedProvider] | None = No
         for p in providers
     ]
     tiers.append(Tier("deterministic", FaultyProvider(DeterministicProvider(), injector), None))
-    return ChainRouter(tiers, first_token_timeout_s=settings.llm_first_token_timeout_s, bridge_phrase=settings.bridge_phrase), injector
+    return ChainRouter(tiers, first_token_timeout_s=settings.llm_first_token_timeout_s, bridge_phrase=settings.bridge_phrase,
+                       wait_notice_s=settings.wait_notice_s), injector
 
 
 class Sim:

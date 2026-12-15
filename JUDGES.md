@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Phone number to call | **+1 425 699 3672** (US number) |
+| Phone number to call | **Given in the Devpost submission** (a US number; not published in this repository) |
 | Web simulator and live console | https://qubro-voiceops.onrender.com |
 | Demo video | Not recorded yet. The link will be added here and in the Devpost submission. |
 | Source code and licence | This repository, AGPL-3.0-only (`LICENSE`) |
@@ -16,7 +16,7 @@ Qubro VoiceOps is a phone line for reporting an IT fault by voice. A technician 
 ## Try it in 30 seconds
 
 1. **Open the console first:** https://qubro-voiceops.onrender.com . The server runs on a free hosting plan that sleeps when idle, so the first load can take up to a minute.
-2. **Either call +1 425 699 3672** and say: *"Network outage in Data Hall 2, priority one."* (These words were recognised best on our test calls; other wording works too, but the word "switch" has often been mis-heard.) Then, when asked "Is that correct?", say *"Yes."* Then say *"Goodbye."* **Or** press **Start simulator call** on the console and type the same sentences (no telephony, no cost to you).
+2. **Either call the number given in the Devpost submission** and say: *"Network outage in Data Hall 2, priority one."* (These words were recognised best on our test calls; other wording works too, but the word "switch" has often been mis-heard.) Then, when asked "Is that correct?", say *"Yes."* Then say *"Goodbye."* **Or** press **Start simulator call** on the console and type the same sentences (no telephony, no cost to you).
 3. Watch the console: live transcript, the three details filling in, the ticket, and which provider answered each turn.
 
 More to try: say "no" at the read-back to correct a detail, speak over the agent to interrupt it, say "operator" (the demo line has none, and says so). Full walkthrough with a real call transcript: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
@@ -30,7 +30,7 @@ Status is as of 14 December 2026. "Pending" means not done yet.
 | Requirement | Status | Evidence |
 |---|---|---|
 | Voice AI agent built on Twilio Voice and Conversation Relay | Done | `app/twiml.py` builds the `<ConversationRelay>` TwiML; `app/ws_relay.py` handles the protocol. Real phone calls were made on 11 and 12 December 2026 (first set: 5 calls, 4 tickets filed; more calls on 12 December, see "Numbers we measured") |
-| A phone number judges can dial, listed in the submission | Number bought and working; listing in the Devpost submission **pending** | +1 425 699 3672 |
+| A phone number judges can dial, listed in the submission | Number bought and working; listing in the Devpost submission **pending** | given in the submission only |
 | Free to use and unrestricted for judges until the judging period ends | Working, with stated usage limits (below); paid hosting from submission to 16 February **planned, not done** | [Limits](#limits-and-what-you-see-when-one-is-reached) |
 | Public repository with an open-source licence | AGPL-3.0-only, `LICENSE` present. The repository is kept private during development and is made public before submission after the history is reviewed and scanned for secrets (**pending**) | `LICENSE`, `.github/workflows/ci.yml` (tests and gitleaks on every push) |
 | No secrets in the code | Done | Environment variables only; `.env.example` has placeholders; gitleaks in pre-commit and CI |
@@ -81,13 +81,13 @@ Everything here comes from real runs on 11, 12, 13 and 14 December 2026 unless s
 | Server-side time from receiving the caller's text to sending the first reply token, rules path | 1.6 to 39 ms | From the console's per-turn table. **Not end-to-end latency**: excludes speech recognition, speech synthesis and the network |
 | Meta model, time to first output, successful turns | 1.45 to 4.16 s, median about 3.0 s (6 turns) | Live service on Render, region Oregon. Two further turns hit the 5 s time limit under version 8 and failed over. On 12 December (limit now 3.5 s): two failovers on timeout were logged (13:38:54 and 13:42:07 Malaysia time), Meta first-event times in one call were 1,808 and 3,128 ms, and two further 3.5 s turns on the rules tier look like timeouts (inferred, no failover event seen). Each timeout means about 3.5 s of silence on the phone. Small sample |
 | Meta model benchmark | First useful output median 2,627 ms, p95 3,864 ms; correct tool call 100 percent | 9 December 2026, from a Mac, 20 prompts written by the project, one run each |
-| Meta model benchmark, 14 December, two models | `muse-spark-1.2`: median 1,566 ms, p95 2,046 ms, max 3,300 ms. `muse-spark-1.3`: median 2,562 ms, p95 4,175 ms, max 4,210 ms. Tool call 100 percent, no stalls, both | From a Mac, same 20 prompts, one run each, back to back. Latency gates FAIL for both. One run each: not proof that 1.2 is always faster. The live service runs `muse-spark-1.2` (Render variable `META_MODEL`); the code default is still 1.3 |
+| Meta model benchmark, 14 December, two models | `muse-spark-1.2`: median 1,566 ms, p95 2,046 ms, max 3,300 ms. `muse-spark-1.3`: median 2,562 ms, p95 4,175 ms, max 4,210 ms. Tool call 100 percent, no stalls, both | From a Mac, same 20 prompts, one run each, back to back. Latency gates FAIL for both. One run each: not proof that 1.2 is always faster. The live service runs `muse-spark-1.2` (Render variable `META_MODEL`); the code default is 1.2 since v20. A second 1.2 run on 15 December: median 1,500 ms, p95 2,535 ms, max 2,797 ms, 0 of 20 over the 3.5 s limit |
 | Failover turn that overran the limit, 14 December | One live Meta call (on `muse-spark-1.2`) hit the 3.5 s limit and the turn took 5,208 ms (waited 5203 ms, cleanup 0 ms) | The extra 1.7 s was spent cancelling the pending request (asyncio `wait_for`), not closing the stream. v18 starts the next tier at the limit; not yet shown on a real call |
 | Meta model benchmark, repeated | Median 2,953 ms, p95 3,929 ms, correct tool call 100 percent, slowest first data 5,098 ms | 13 December 2026, from a Mac, same 20 prompts, one run. Targets (700 ms and 1,500 ms) are not met |
 | Real phone calls, 14 December, v16 | 4 calls on the live service (v16), Deepgram `nova-3-general`, speakerphone, one caller, one short sentence per priority: 4 tickets (QV-3204 network outage Data Hall 2 P1; QV-5608 cooling Data Hall 2 P2; QV-2701 CCTV offline Block B P3; QV-7473 access control Block A P4), all with the right fields and priority. The read-back said "critical, priority one", "high, priority two", "medium, priority three", "low, priority four". Calls 2 to 4 had no model calls and no failovers; call 1 had two Meta timeouts at 3.5 s (the deterministic tier answered) | Four calls, one caller, short sentences, so this does not show the wrong-priority problem is solved. A barge-in on the agent's "Got it" was logged on every call without changing the result |
 | Real phone calls, 14 December (early, v15) | 5 calls (v15), Deepgram `nova-3-general`, speakerphone, one caller: 5 tickets. Plain sentences: 3 of 3 fully right. Sentences with "core switch": mis-heard ("Coke fish", "Gotta hold 2", "the Tahoe 2"); one needed about seven turns, one filed **P2 although the caller says he said "priority one"** | Small sample, distance from the phone not recorded. Short one-detail answers were always heard correctly. v16 changes the read-back to "a critical, priority one, ..." / "a high, priority two, ..." so a mis-heard number is easier to notice; tested afterwards on four calls (next row above) |
 | Real phone calls, 13 December | 4 calls (v14), speakerphone, one caller. Deepgram `flux`: 1 ticket, 1 no ticket ("server down" heard as "fiber down", "Double down"). Google `telephony` (set in the Render environment): 2 tickets, one with a **wrong priority** (P2 filed, the caller says he said "priority one") | Four calls cannot show that one speech model is better. Two failover turns took 5.3 and 5.6 s (limit 3.5 s), cause not known; v15 logs timing to find it |
-| Automated tests | 112 pass | `python -m pytest -q` (Python 3.13 in the author's sandbox; CI uses 3.11) |
+| Automated tests | 116 pass | `python -m pytest -q` (Python 3.13 in the author's sandbox; CI uses 3.11) |
 
 **Not measured:** end-to-end response delay as heard on the phone, voice quality, whether the Deepgram Flux speech model (v13) or any other speech setting improves recognition, Twilio cost per call, behaviour under several simultaneous callers, long-running stability, frame or CPU load.
 

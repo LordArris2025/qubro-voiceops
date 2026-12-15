@@ -17,7 +17,7 @@ from . import nlu
 from .config import Settings
 from .llm_base import (
     AllProvidersFailed, Done, Failover, LLMProvider, MalformedToolCall, ProviderError,
-    ProviderSelected, Started, TierSkipped, Token, ToolCall,
+    ProviderSelected, Started, TierSkipped, Token, ToolCall, Waiting,
 )
 from .llm_openai import OpenAICompatProvider
 from .tools import validate_tool_call
@@ -135,20 +135,18 @@ def _swallow(task: asyncio.Future) -> None:
         task.exception()
 
 
-async def _first_event(agen: Any, timeout_s: float) -> Any:
-    """First event of a provider stream, or asyncio.TimeoutError after exactly timeout_s.
-
-    asyncio.wait_for waits for the cancelled request to finish before it raises, and on 14 Dec 2026 a
-    failover turn took 5,203 ms for a 3.5 s limit (cleanup afterwards 0 ms). Here the slow request is
-    cancelled in the background and the next tier starts at the limit.
-    """
+def _start_first(agen: Any) -> "asyncio.Future":
     async def first() -> Any:
         try:
             return await agen.__anext__()
         except StopAsyncIteration:
             return Done()
 
-    task = asyncio.ensure_future(first())
+    return asyncio.ensure_future(first())
+
+
+async def _wait_first(task: "asyncio.Future", timeout_s: float) -> Any:
+    """Wait up to timeout_s for the first event of a started request (see _first_event)."""
     try:
         done, _ = await asyncio.wait({task}, timeout=timeout_s)
     except asyncio.CancelledError:  # barge-in cancelled this turn: do not leave the request running
@@ -162,6 +160,27 @@ async def _first_event(agen: Any, timeout_s: float) -> Any:
     raise asyncio.TimeoutError
 
 
+async def _peek(task: "asyncio.Future", timeout_s: float) -> bool:
+    """True if the request has produced its first event within timeout_s. Never cancels it on a timeout."""
+    try:
+        done, _ = await asyncio.wait({task}, timeout=timeout_s)
+    except asyncio.CancelledError:
+        task.cancel()
+        task.add_done_callback(_swallow)
+        raise
+    return task in done
+
+
+async def _first_event(agen: Any, timeout_s: float) -> Any:
+    """First event of a provider stream, or asyncio.TimeoutError after exactly timeout_s.
+
+    asyncio.wait_for waits for the cancelled request to finish before it raises, and on 14 Dec 2026 a
+    failover turn took 5,203 ms for a 3.5 s limit (cleanup afterwards 0 ms). Here the slow request is
+    cancelled in the background and the next tier starts at the limit.
+    """
+    return await _wait_first(_start_first(agen), timeout_s)
+
+
 @dataclass
 class Tier:
     name: str
@@ -170,10 +189,12 @@ class Tier:
 
 
 class ChainRouter:
-    def __init__(self, tiers: list[Tier], *, first_token_timeout_s: float, bridge_phrase: str):
+    def __init__(self, tiers: list[Tier], *, first_token_timeout_s: float, bridge_phrase: str,
+                 wait_notice_s: float = 0.0):
         self.tiers = tiers
         self.first_token_timeout_s = first_token_timeout_s
         self.bridge_phrase = bridge_phrase
+        self.wait_notice_s = wait_notice_s  # 0 = never send a Waiting event
 
     def faults_active(self) -> bool:
         return any(
@@ -192,6 +213,7 @@ class ChainRouter:
 
     async def stream(self, messages: list[dict], tools: list[dict], ctx: dict) -> AsyncIterator[Any]:
         emitted_text = False
+        noticed = False  # at most one Waiting event per turn
         for tier in self.tiers:
             if tier.breaker and tier.breaker.is_open():
                 yield TierSkipped(tier.name)
@@ -200,7 +222,23 @@ class ChainRouter:
             agen = tier.provider.stream(messages, tools, ctx).__aiter__()
             failure: tuple[str, str] | None = None
             try:
-                first = await _first_event(agen, self.first_token_timeout_s)
+                task = _start_first(agen)
+                notice = self.wait_notice_s
+                if notice and not noticed and notice < self.first_token_timeout_s:
+                    if not await _peek(task, notice):
+                        # Nothing yet: tell the agent, and keep waiting for the same request.
+                        noticed = True
+                        try:
+                            yield Waiting(notice * 1000)
+                        except BaseException:  # the turn was cancelled while the filler was being sent
+                            task.cancel()
+                            task.add_done_callback(_swallow)
+                            raise
+                        first = await _wait_first(task, self.first_token_timeout_s - notice)
+                    else:
+                        first = task.result()
+                else:
+                    first = await _wait_first(task, self.first_token_timeout_s)
                 yield ProviderSelected(tier.name, (time.perf_counter() - t0) * 1000)
                 pending: Any = first
                 while True:
@@ -293,5 +331,6 @@ def build_chain(settings: Settings, injector: FaultInjector | None = None) -> tu
         tiers.append(Tier(name, provider, breaker))
     router = ChainRouter(
         tiers, first_token_timeout_s=settings.llm_first_token_timeout_s, bridge_phrase=settings.bridge_phrase,
+        wait_notice_s=settings.wait_notice_s,
     )
     return router, injector

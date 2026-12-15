@@ -6,7 +6,7 @@ Qubro VoiceOps is a demo phone line for reporting an IT fault by voice. You do n
 
 | | Phone | Web simulator |
 |---|---|---|
-| How | Call **+1 425 699 3672** (a US number) | Open https://qubro-voiceops.onrender.com and press **Start simulator call** |
+| How | Call the **US number given in the Devpost submission** | Open https://qubro-voiceops.onrender.com and press **Start simulator call** |
 | You talk by | Speaking | Typing what the caller would say |
 | Speech recognition and voice | Twilio's (real) | None (text only) |
 | Cost to you | Your carrier's rate for calling the US from where you are | None |

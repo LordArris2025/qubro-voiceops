@@ -75,7 +75,7 @@ class Settings(BaseSettings):
     local_reasoning_effort: str = ""  # "none" turns thinking off on Ollama
     meta_api_key: str = ""
     meta_base_url: str = "https://api.meta.ai/v1"
-    meta_model: str = "muse-spark-1.3"  # not "-contributor": that mode lets Meta train on the data
+    meta_model: str = "muse-spark-1.2"  # not "-contributor": that mode lets Meta train on the data
     meta_reasoning_effort: str = "minimal"  # "none" is rejected by Muse Spark
     meta_max_tokens: int = 1024  # reasoning tokens count against this limit
     gemini_api_key: str = ""
@@ -98,6 +98,8 @@ class Settings(BaseSettings):
     rules_first: bool = True  # answer clear reports from keyword rules, use a model only when unclear
     history_max_messages: int = 8
     filler_after_s: float = 0.3
+    wait_notice_s: float = 1.5  # v20: say a short filler once if the model has produced nothing by then; 0 = off
+    wait_notice_text: str = "One moment."
 
     # Limits and guards
     max_call_seconds: float = 180.0

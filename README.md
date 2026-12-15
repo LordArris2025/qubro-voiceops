@@ -6,14 +6,14 @@
 
 > **Demo system.** All sites, runbooks and on-call engineers are synthetic, and the agent says so at the start of every call. It is not a real emergency line. The on-call alert is only recorded on the console: no message is sent.
 
-**Call:** +1 425 699 3672 (US number) · **Console and web simulator:** https://qubro-voiceops.onrender.com · **For judges:** [JUDGES.md](JUDGES.md) · **Demo video:** not recorded yet
+**Call:** the US number given in the Devpost submission (not published here) · **Console and web simulator:** https://qubro-voiceops.onrender.com · **For judges:** [JUDGES.md](JUDGES.md) · **Demo video:** not recorded yet
 
-Version v18 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
+Version v20 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
 
 ## Try it (about 1 minute)
 
 1. Open the console https://qubro-voiceops.onrender.com and wait for it to load. The free host sleeps when idle, so the first load can take up to a minute.
-2. **Phone:** call +1 425 699 3672 and say *"Network outage in Data Hall 2, priority one."* When asked "Is that correct?" say *"Yes."*, then *"Goodbye."* Your carrier's international rate applies if you are outside the US.
+2. **Phone:** call the number given in the Devpost submission and say *"Network outage in Data Hall 2, priority one."* When asked "Is that correct?" say *"Yes."*, then *"Goodbye."* Your carrier's international rate applies if you are outside the US.
    **Or web simulator:** press **Start simulator call** on the console and type those sentences. No telephony, no call charge.
 3. Watch the console: live transcript, the three details filling in, the ticket, and which provider answered each turn.
 
@@ -48,7 +48,7 @@ Architecture, flow diagrams and failure modes: [docs/ARCHITECTURE.md](docs/ARCHI
 
 # Detailed notes for the owner and reviewers
 
-## Status (v18)
+## Status (v20)
 
 What exists: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, daily limits for the phone line and the web simulator (all visitors together, and per visitor), a benchmark harness, and 112 automated tests (Python 3.11).
 
@@ -167,7 +167,7 @@ Deployed on Render (Free plan) on 11 December 2026 from this Blueprint; `/health
 
 All model tiers speak the OpenAI-compatible chat API, so they are interchangeable.
 
-**meta** (primary for the public demo): Meta Model API at `https://api.meta.ai/v1`. Set `META_API_KEY`; `META_MODEL` defaults to `muse-spark-1.3` (the live service has been set to `muse-spark-1.2` by hand since 14 December after a Mac benchmark: median 1,566 ms against 2,562 ms for 1.3; one run each). The model always reasons and reasoning tokens count against the limit, so the app sends `META_REASONING_EFFORT=minimal`, `max_completion_tokens` from `META_MAX_TOKENS=1024` and no `temperature`. Do not switch to `muse-spark-1.3-contributor`: it lets Meta train on prompts and replies. Usage is billed per token, **including calls made in the web simulator**, which `DAILY_CALL_CAP` does not count; `SIM_DAILY_CAP` and `SIM_PER_IP_DAILY_CAP` limit them instead. If the first output often takes longer than `LLM_FIRST_TOKEN_TIMEOUT_S`, the chain will fail over: check with the benchmark.
+**meta** (primary for the public demo): Meta Model API at `https://api.meta.ai/v1`. Set `META_API_KEY`; `META_MODEL` defaults to `muse-spark-1.2` (since v20; the live service has used it since 14 December after Mac benchmarks: 1.2 median 1,566 ms and 1,500 ms in two runs, 1.3 median 2,562 ms to 2,983 ms in three runs; 20 prompts each, one run per sitting, latency gates still FAIL). The model always reasons and reasoning tokens count against the limit, so the app sends `META_REASONING_EFFORT=minimal`, `max_completion_tokens` from `META_MAX_TOKENS=1024` and no `temperature`. Do not switch to `muse-spark-1.3-contributor`: it lets Meta train on prompts and replies. Usage is billed per token, **including calls made in the web simulator**, which `DAILY_CALL_CAP` does not count; `SIM_DAILY_CAP` and `SIM_PER_IP_DAILY_CAP` limit them instead. If the first output often takes longer than `LLM_FIRST_TOKEN_TIMEOUT_S`, the chain will fail over: check with the benchmark.
 
 **gemini** (optional, e.g. `LLM_CHAIN=meta,gemini,deterministic`): Gemini API through its OpenAI-compatible endpoint. Set `GEMINI_API_KEY`; `GEMINI_MODEL` defaults to `gemini-3.8-flash`. That model thinks by default (`medium`), so the app sends `GEMINI_REASONING_EFFORT=low`, allows `GEMINI_MAX_TOKENS=1024` (thinking tokens count against the limit) and sends no `temperature` (deprecated). If its first output often takes longer than `LLM_FIRST_TOKEN_TIMEOUT_S`, the chain will fail over: check with the benchmark.
 

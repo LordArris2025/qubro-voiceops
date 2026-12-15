@@ -398,3 +398,21 @@ async def test_three_word_sentence_without_details_still_reaches_the_model(env, 
     await sim.say("something is wrong")
     await sim.wait_utterance("which site")
     assert provider.calls == 1
+
+
+async def test_slow_model_makes_the_agent_say_one_moment_once_and_the_ticket_flow_still_works(env, new_call):
+    _, db, bus = env
+    from tests.conftest import make_settings
+    settings = make_settings(llm_first_token_timeout_s=1.0, wait_notice_s=0.1)
+    chain, inj = make_chain(settings, [ScriptedProvider("local")])
+    inj.set("local", "slow:0.3")
+    sim = new_call(chain=chain, settings_override=settings)
+    await sim.setup()
+    await sim.say(REPORT)
+    await sim.wait_utterance("Is that correct")
+    spoken = " ".join(sim.utterances)
+    assert spoken.count("One moment.") == 1
+    assert any(e["type"] == "wait_notice" for e in bus._ring)
+    await sim.say("yes")
+    await sim.wait_utterance("reference code")
+    assert await db.count_tickets() == 1
