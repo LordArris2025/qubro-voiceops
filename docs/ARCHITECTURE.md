@@ -113,6 +113,8 @@ Optional tiers (`gemini`, `local`) exist in the code and are not used on the pub
 
 **Rules first.** Clear sentences ("Network outage in Data Hall 2, priority one") are answered by keyword rules in milliseconds, without a model. Very short scraps with no details ("Hello?", "Fine.") are also answered directly with the next question. A model is used when the rules find nothing in a longer sentence.
 
+**Wait notice (v20).** If the model has produced nothing after `WAIT_NOTICE_S` (default 1.5 s, `0` = off), the agent says `WAIT_NOTICE_TEXT` ("One moment.") once in that turn and keeps waiting for the same request. It only fills the silence: the failover limit does not change, and the notice is not counted as the first reply token in the per-turn timing. Not yet tested on a real phone call.
+
 **Failover.** A tier is abandoned when: connection error, HTTP 5xx or 429, no first output within `LLM_FIRST_TOKEN_TIMEOUT_S` (3.5 s since v9), a malformed or disallowed tool call, or an empty reply. A circuit breaker skips a tier for `BREAKER_COOLDOWN_S` (60 s) after 3 consecutive failures. If a failure happens mid-sentence, the next tier continues after a short bridge phrase. The console shows each failover under "Provider events".
 
 ## 6. Barge-in
@@ -142,7 +144,7 @@ The runbook content and on-call roles are **synthetic** and seeded at start-up.
 
 | What breaks | What the caller experiences | Evidence |
 |---|---|---|
-| Meta slow or down | Caller waits up to the first-token timeout, then the deterministic tier takes the turn; call continues | Failover seen live on 11 Dec 2026 (timeout at 5.0 s under v8) and in simulator tests |
+| Meta slow or down | Caller waits up to the first-token timeout (after `WAIT_NOTICE_S`, 1.5 s, the agent says "One moment." once, since v20), then the deterministic tier takes the turn; call continues | Failover seen live on 11 Dec 2026 (timeout at 5.0 s under v8) and in simulator tests |
 | Twilio mishears | Wrong or missing words; rules and the read-back catch most of it | Seen live: "core" heard as "cross" and "call" |
 | Render free instance asleep | First request can take about a minute | Documented by Render; seen on the first visit |
 | Server restarts | In-memory counters and SQLite contents are lost (no persistent disk) | By design for the demo |

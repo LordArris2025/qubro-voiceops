@@ -8,7 +8,7 @@
 
 **Call:** +1 425 699 3672 (US number) · **Console and web simulator:** https://qubro-voiceops.onrender.com · **For judges:** [JUDGES.md](JUDGES.md) · **Demo video:** not recorded yet
 
-Version v22 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
+Version v23 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
 
 ## Try it (about 1 minute)
 
@@ -48,7 +48,7 @@ Architecture, flow diagrams and failure modes: [docs/ARCHITECTURE.md](docs/ARCHI
 
 # Detailed notes for the owner and reviewers
 
-## Status (v22)
+## Status (v23)
 
 What exists: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, daily limits for the phone line and the web simulator (all visitors together, and per visitor), a benchmark harness, and 112 automated tests (Python 3.11).
 
@@ -89,7 +89,7 @@ Caller (PSTN number or browser softphone)
 - **State machine:** GREETING, COLLECTING, CONFIRMING, EXECUTING, CLOSING, plus HANDOFF/ENDED (DTMF 0, caller asks for an operator, time cap). One ticket per call (idempotency key).
 - **Barge-in:** on `interrupt` the running turn is cancelled immediately, unsent tokens are dropped, and the conversation history is cut at `utteranceUntilInterrupt` so the model knows what the caller actually heard. Barge-in never changes state; a ticket in flight is not cancelled and its result is still announced.
 - **Rules first** (`RULES_FIRST=true`): when keyword rules can read a report clearly, the agent answers without calling a model. The model is used when the rules find nothing, the caller sounds unsure, or a detail seems to be mentioned but not read. The read-back and spoken "yes" still guard every ticket.
-- **LLM chain** (`LLM_CHAIN=meta,local,deterministic`; a tier without a key is left out): per-tier circuit breaker (skipped for `BREAKER_COOLDOWN_S` after `BREAKER_FAILURES` consecutive failures). Failover on: connection error, HTTP 5xx or 429, no first event within `LLM_FIRST_TOKEN_TIMEOUT_S`, malformed or disallowed tool call, empty reply. A failure mid-sentence continues on the next tier after a short bridge phrase. The deterministic tier needs no LLM (keyword extraction plus fixed questions) and still files tickets, so a call never dead-ends.
+- **LLM chain** (`LLM_CHAIN=meta,local,deterministic`; a tier without a key is left out): per-tier circuit breaker (skipped for `BREAKER_COOLDOWN_S` after `BREAKER_FAILURES` consecutive failures). Failover on: connection error, HTTP 5xx or 429, no first event within `LLM_FIRST_TOKEN_TIMEOUT_S`, malformed or disallowed tool call, empty reply. A failure mid-sentence continues on the next tier after a short bridge phrase. The deterministic tier needs no LLM (keyword extraction plus fixed questions) and still files tickets, so a call never dead-ends. If the model is silent for `WAIT_NOTICE_S` (1.5 s) the agent says "One moment." once and keeps waiting (v20; not yet tested on a real call; `0` turns it off).
 - **Tokens are streamed straight to Twilio** (`last:false`, then `last:true`).
 
 Conversation Relay messages used (checked against Twilio's current WebSocket message docs): in `setup`, `prompt`, `interrupt`, `dtmf`, `error`; out `text` (`token`, `last`) and `end` (`handoffData`).

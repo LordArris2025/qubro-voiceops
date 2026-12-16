@@ -2,6 +2,12 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v23 - 2026-12-16
+
+Documentation only. No code change; behaviour is the same as v22.
+
+- README and ARCHITECTURE now describe the wait notice added in v20 (`WAIT_NOTICE_S`, `WAIT_NOTICE_TEXT`).
+
 ## v22 - 2026-12-16
 
 Documentation only. No code change; behaviour is the same as v21.
