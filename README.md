@@ -8,7 +8,7 @@
 
 **Call:** +1 425 699 3672 (US number) · **Console and web simulator:** https://qubro-voiceops.onrender.com · **For judges:** [JUDGES.md](JUDGES.md) · **Demo video:** https://youtu.be/lN6jeq5N9C4
 
-Version v24 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
+Version v26 (whole-number versions, see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md)). Licence: [AGPL-3.0-only](LICENSE). Copyright (C) 2026 Hasrizal Husin.
 
 ## Try it (about 1 minute)
 
@@ -30,6 +30,7 @@ Usage limits (calls per day, call length) are listed in [JUDGES.md](JUDGES.md#li
 | [PRIVACY.md](PRIVACY.md) | What data is handled, what is kept, who can see it |
 | [THIRD_PARTY.md](THIRD_PARTY.md) | Dependencies, licences and services |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
+| [`tools/submission_check.py`](tools/submission_check.py) | Pre-submission checker: `python3 -I tools/submission_check.py --online`. Pass or fail per item, no score |
 
 ## The problem
 
@@ -48,7 +49,7 @@ Architecture, flow diagrams and failure modes: [docs/ARCHITECTURE.md](docs/ARCHI
 
 # Detailed notes for the owner and reviewers
 
-## Status (v24)
+## Status (v26)
 
 What exists: the Conversation Relay WebSocket handler, state machine, barge-in handling, LLM chain with failover and fault injection, tools, SQLite, console, daily limits for the phone line and the web simulator (all visitors together, and per visitor), a benchmark harness, and 112 automated tests (Python 3.11).
 

@@ -2,6 +2,20 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v26 - 2026-12-16
+
+Tools and tests only. The service behaves exactly as v25.
+
+- `tools/submission_check.py`: in a git folder it now checks only the files git tracks (a local, git-ignored `.env` or `key.json` is no longer reported as a failure; a tracked one still is), and it takes the GitHub repository from the git remote (or `--repo owner/name`).
+- 3 more tests in `tools/test_submission_check.py` (13 in total).
+
+## v25 - 2026-12-16
+
+Tools and tests only. The service behaves exactly as v24.
+
+- Added `tools/submission_check.py`: a read-only checker for the hackathon rules (licence, README basics, links, phone number, placeholders, secrets, version agreement; with `--online` also GitHub, YouTube and the live service). It prints PASS, FAIL, WARN or MANUAL per item and no score.
+- Added `tools/test_submission_check.py` (10 tests, run with `python -m pytest -q tools/test_submission_check.py`). They are kept outside `tests/`, so the service suite is still 116 tests.
+
 ## v24 - 2026-12-16
 
 Documentation only. No code change; behaviour is the same as v23.
