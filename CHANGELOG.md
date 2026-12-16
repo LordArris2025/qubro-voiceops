@@ -2,6 +2,12 @@
 
 All notable changes to Qubro VoiceOps. Every change bumps `VERSION` by one whole number: v1, v2, v3, ...
 
+## v24 - 2026-12-16
+
+Documentation only. No code change; behaviour is the same as v23.
+
+- Added the demo video link (https://youtu.be/lN6jeq5N9C4) to README and JUDGES.
+
 ## v23 - 2026-12-16
 
 Documentation only. No code change; behaviour is the same as v22.

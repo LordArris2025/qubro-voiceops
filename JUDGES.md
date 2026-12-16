@@ -6,7 +6,7 @@
 |---|---|
 | Phone number to call | **+1 425 699 3672** (US number) |
 | Web simulator and live console | https://qubro-voiceops.onrender.com |
-| Demo video | Not recorded yet. The link will be added here and in the Devpost submission. |
+| Demo video | https://youtu.be/lN6jeq5N9C4 (2 minutes 15 seconds) |
 | Source code and licence | This repository, AGPL-3.0-only (`LICENSE`) |
 | Hackathon and track | Twilio Voice AI Hackathon, Track 1: The Voice AI Agent |
 | Status of this page | Written against version 16, 14 December 2026 |
@@ -35,7 +35,7 @@ Status is as of 14 December 2026. "Pending" means not done yet.
 | Public repository with an open-source licence | AGPL-3.0-only, `LICENSE` present. The repository is kept private during development and is made public before submission after the history is reviewed and scanned for secrets (**pending**) | `LICENSE`, `.github/workflows/ci.yml` (tests and gitleaks on every push) |
 | No secrets in the code | Done | Environment variables only; `.env.example` has placeholders; gitleaks in pre-commit and CI |
 | Description in English | Done | [README.md](README.md) |
-| Demo video under 3 minutes | **Pending** | Script not yet recorded |
+| Demo video under 3 minutes | Done | https://youtu.be/lN6jeq5N9C4 |
 
 ## The judging criteria, and where to look
 
@@ -47,7 +47,7 @@ These are the five criteria as the author reads them from the official rules. Ea
 | **Design** | Short spoken turns, a read-back before acting, correction at any time, a polite spoken message at every limit, a console that shows what the agent is doing | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Voice quality and speech recognition come from Twilio's providers, not from this project. On real calls from Malaysia, domain words were often misheard ("Data Hall 2" as "the Tahoe 2", "P1" as "T write t 1", "core" as "cross") and the agent was cut off by barge-in many times; the cause is not known. On 13 December one priority was mis-heard ("one" as "two") and a ticket was filed with the wrong priority after the caller said "yes" to the read-back: the read-back protects only if the caller listens to it. Three speech models (Deepgram `flux`, Google `telephony`, Deepgram `nova-3-general`) were each tried on a handful of calls without a clear winner; the live service runs `nova-3-general`. English only |
 | **Potential impact** | A technician who cannot type can still get a complete, confirmed ticket with a reference code and a first step | README, "The problem" | No real users. Impact is argued from the author's experience in operations centres, not measured |
 | **Quality of the idea** | Hands-busy field reporting into a structured ticket, with a deliberately narrow, checkable agent (it can only file one kind of ticket, and only after "yes") | README | IT intake bots exist. The difference claimed is the narrow scope and the safety gate, not novelty of the category. This is the weakest criterion |
-| **Presentation** | Public documentation set, live console, number and simulator for judges | This page, README, `docs/` | The video is not recorded yet |
+| **Presentation** | Public documentation set, live console, number and simulator for judges | This page, README, `docs/` | Demo video: https://youtu.be/lN6jeq5N9C4 |
 
 ## Limits, and what you see when one is reached
 
